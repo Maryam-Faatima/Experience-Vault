@@ -1,0 +1,35 @@
+services:
+  api:
+    build:
+      context: .
+      args:
+        WITH_BGE: ${WITH_BGE:-0}
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/vault.db}
+    ports: ["8000:8000"]
+    volumes: ["vault_data:/data"]
+
+  ui:
+    build: .
+    command: ["streamlit", "run", "ui/streamlit_app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    env_file: .env
+    environment:
+      API_URL: http://api:8000
+    ports: ["8501:8501"]
+    depends_on: [api]
+
+  eval:
+    build: .
+    profiles: ["eval"]
+    env_file: .env
+    command: ["python", "-m", "eval.run", "all"]
+    volumes: ["./eval/results:/srv/eval/results"]
+
+  tests:
+    build: .
+    profiles: ["test"]
+    command: ["python", "-m", "pytest", "-q", "tests"]
+
+volumes:
+  vault_data:
