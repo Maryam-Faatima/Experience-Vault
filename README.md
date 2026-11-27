@@ -1,11 +1,24 @@
-# Experience Vault (AI-4009 Generative AI, Section B, Assignment 3)
+# Experience Vault (AI-4009 Generative AI, Section B)
 
 Track: Pure Product. Team: Eman Ul Huda (23i-2559), Maryam Fatima (23i-0788), Iman Suleiman (23i-0618). Supervisor: Dr. Akhtar Jamil.
 
 Experience Vault imports a developer's CV, GitHub repositories and certificates into one verified vault, builds
-job-tailored CVs whose every claim is traceable to evidence, and syncs a GitHub profile README behind an approval gate.
+job-tailored CVs whose every claim is traceable to evidence, answers questions about the vault with a grounded
+assistant, and syncs a GitHub profile README behind an approval gate.
 
-## What is implemented in Assignment 3
+## Architecture
+```
+React app (frontend/)  --HTTPS + JWT-->  FastAPI (app/api.py)
+                                          |- auth.py           signup, login, JWT
+                                          |- ingest/           parse, extract, GitHub import
+                                          |- vault/            staging, dedup, conflicts, merge
+                                          |- tailor/           JD parse, hybrid retrieval, writer, auditor
+                                          |- agent/assistant   RAG + tool-calling assistant
+                                          |- sync/             README diff, approval, push
+                                          |- llm/router        every model call (see below)
+                                          '- SQLite / Postgres via SQLAlchemy
+```
+
 | Feature | Where |
 |---|---|
 | F1 Import and extraction (CV PDF/DOCX/text, GitHub repos) | `app/ingest/` |
@@ -13,25 +26,50 @@ job-tailored CVs whose every claim is traceable to evidence, and syncs a GitHub 
 | F4 Hybrid retrieval and job-specific CV | `app/tailor/` |
 | F5 Groundedness auditor (rules + LLM judge, max 2 revisions) | `app/tailor/auditor.py` |
 | F6 GitHub README sync with human approval, typed tool agent | `app/sync/` |
-| Model router (Gemini, Groq, Ollama, mock), usage log (latency, tokens, cost) | `app/llm/` |
+| Vault assistant: retrieval-augmented answers with tool calling and checked citations | `app/agent/assistant.py` |
+| Accounts: email and password, JWT sessions | `app/auth.py` |
+| Model router with API budget protection | `app/llm/` |
 
-Planned for Assignment 4: staleness detector, skill verification, drift report, LinkedIn/Rozee.pk suggestions,
-Supabase auth, pgvector, CI/CD. Auth here is an `X-User-Id` header only.
+### How API usage is kept low
+Every model call goes through `app/llm/router.py`, cheapest step first:
+1. **Skip work already done.** Re-importing the same file, or a repository whose README has not changed, costs no call. Repositories without a README are built from GitHub's own data with no model call.
+2. **Response cache.** An identical request (same task, schema and prompt) is answered from the database.
+3. **Daily budget per user** (`DAILY_LLM_CALLS_PER_USER`). Cache hits do not count.
+4. **Local rate limiter** (`RPM_GROQ`, `RPM_GEMINI`) waits a few seconds instead of triggering a 429.
+5. **Retry once** on temporary failures (429 with a short Retry-After, 5xx, timeout).
+6. **Circuit breaker.** After a bad key, missing model, exhausted quota or rate limit, the provider is skipped for a cooldown, so requests go straight to the fallback instead of failing twice.
+7. **Retrieval first.** The assistant and the CV writer only send the most relevant entries, not the whole vault.
+
+### Error handling
+All errors return `{"error": {"code", "message", "hint", "source", "retry_after", "details"}}`. Provider failures are
+classified (bad key, model not found, rate limited, quota exhausted, DNS failure, connection refused, timeout, TLS),
+and when every provider fails the error lists each one's reason. `GET /health/providers` checks keys and model
+names without generating text. The React client separately detects "API not running", "API blocking this page
+(CORS)", "offline", "HTTPS page calling HTTP API" and timeouts.
+
+## Run locally
+Backend (from the project folder):
+```
+python -m venv .venv
+.venv\Scripts\activate            # Windows   (macOS/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+copy .env.example .env            # macOS/Linux: cp; then add GROQ_API_KEY and/or GEMINI_API_KEY
+uvicorn app.api:app --port 8000
+```
+The API reads `.env` itself; no export step is needed. Restart it after editing `.env`.
+
+Frontend (second terminal):
+```
+cd frontend
+npm install
+npm run dev                       # http://localhost:5173
+```
+Create an account on the sign-up page. API docs: http://localhost:8000/docs
 
 ## Run with Docker
 ```
-cp .env.example .env        # add GEMINI_API_KEY and/or GROQ_API_KEY
-docker compose up --build   # API http://localhost:8000/docs , UI http://localhost:8501
-# real BGE embeddings: WITH_BGE=1 docker compose up --build
-```
-
-## Run locally
-```
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt sentence-transformers
-cp .env.example .env && export $(grep -v '^#' .env | xargs)
-uvicorn app.api:app --port 8000        # terminal 1
-streamlit run ui/streamlit_app.py      # terminal 2
+cp .env.example .env              # add your keys
+docker compose up --build         # web http://localhost:8080 , API http://localhost:8000/docs
 ```
 
 ## Tests and evaluation
@@ -41,14 +79,9 @@ python -m eval.gen_data                         # regenerate labelled sets (seed
 python -m eval.run all --baselines-only         # harness check, no LLM calls
 python -m eval.run all                          # real run: needs keys and EMBEDDER=bge
 ```
-Results are written to `eval/results/*.json` (metrics, latency, cost, failure examples) and
-`generation_human_review.csv` (fill the two human columns for a 20-CV sample).
-
-Datasets (`eval/data/`, test split only is reported): extraction 60 documents, duplicate/conflict 100 pairs,
-retrieval 50 queries, auditor 100 bullets, agent tool use 50 requests. Gold labels come from structured records
-that the documents are rendered from. Add hand-labelled real CVs/READMEs as `eval/data/real_*.jsonl`.
+Set `LLM_CACHE=0` for evaluation runs so every measured call reaches the model.
 
 ## Safety
-Contacts (email, phone) are removed before text is sent to a model. GitHub tokens are encrypted at rest.
-No external write happens without an approved diff; the planner cannot execute the high-risk `push_readme` tool.
-`DELETE /me` removes all of a user's data.
+Contacts (email, phone) are removed before text is sent to a model. Passwords are hashed (PBKDF2-SHA256).
+GitHub tokens are encrypted at rest. No external write happens without an approved diff; neither the planner
+nor the assistant can execute the push tool. `DELETE /me` removes all of a user's data.
