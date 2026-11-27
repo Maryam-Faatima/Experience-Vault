@@ -11,6 +11,10 @@ from app.config import settings  # noqa: E402
 from app.llm import LLMRouter, set_router  # noqa: E402
 from app.llm.providers import MockProvider  # noqa: E402
 
+# Tests talk to the API with X-User-Id instead of logging in, and must not share cached answers.
+settings.allow_header_auth = True
+settings.cache_enabled = False
+
 
 @pytest.fixture()
 def db(tmp_path):
