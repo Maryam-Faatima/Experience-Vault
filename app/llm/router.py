@@ -46,10 +46,13 @@ class LLMRouter:
         if not self.log_usage:
             return
         cost = cin / 1e6 * settings.price_in + cout / 1e6 * settings.price_out
-        with session() as db:
-            db.add(UsageLog(task=task, provider=prov.name, model=prov.model, latency_s=latency,
-                            tokens_in=cin, tokens_out=cout, cost_usd=cost, ok=ok, fallback_used=fb))
-            db.commit()
+        try:
+            with session() as db:
+                db.add(UsageLog(task=task, provider=prov.name, model=prov.model, latency_s=latency,
+                                tokens_in=cin, tokens_out=cout, cost_usd=cost, ok=ok, fallback_used=fb))
+                db.commit()
+        except Exception:  # never let usage logging (e.g. a busy SQLite file) break the actual request
+            pass
 
     def _try(self, prov: Provider, task: str, system: str, prompt: str, schema: Type[T], fb: bool) -> T:
         err = ""

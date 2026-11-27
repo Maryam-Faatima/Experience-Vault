@@ -21,6 +21,7 @@ def add_source(db, user_id: str, kind: str, name: str, text: str, raw: bytes | N
     db.add(src)
     db.flush()
     audit(db, user_id, "user", "source_added", source_id=src.id, kind=kind, name=name)
+    db.commit()  # release the SQLite write lock before the model call logs usage in its own session
     return src
 
 
