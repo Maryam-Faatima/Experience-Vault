@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, download } from '../api/client.js'
 import ErrorNotice from '../components/ErrorNotice.jsx'
 import { Empty, Field, Panel, Spinner } from '../components/ui.jsx'
@@ -6,19 +7,20 @@ import { Empty, Field, Panel, Spinner } from '../components/ui.jsx'
 export default function TailorCV() {
   const [jd, setJd] = useState('')
   const [name, setName] = useState('')
+  const [profile, setProfile] = useState(null)
   const [cv, setCv] = useState(null)
   const [versions, setVersions] = useState([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
   const loadVersions = () => api.get('/cv/versions').then(setVersions).catch(() => {})
-  useEffect(() => { loadVersions() }, [])
+  useEffect(() => { loadVersions(); api.get('/profile').then(setProfile).catch(() => {}) }, [])
 
   const generate = async () => {
     setBusy(true)
     setError(null)
     try {
-      const res = await api.post('/cv/generate', { job_description: jd, name: name || 'Your Name' }, { timeout: 300000 })
+      const res = await api.post('/cv/generate', { job_description: jd, name: name || profile?.full_name || 'Your Name' }, { timeout: 300000 })
       setCv(res)
       loadVersions()
     } catch (e) { setError(e) } finally { setBusy(false) }
@@ -29,18 +31,18 @@ export default function TailorCV() {
   }
   const exportAs = async (fmt) => {
     setError(null)
-    try { await download(`/cv/${cv.version_id}/export?fmt=${fmt}&name=${encodeURIComponent(name || 'Your Name')}`, `cv-${cv.version_id}.${fmt}`) }
+    try { await download(`/cv/${cv.version_id}/export?fmt=${fmt}&name=${encodeURIComponent(name)}`, `cv-${cv.version_id}.${fmt}`) }
     catch (e) { setError(e) }
   }
 
   return (
     <div className="page">
-      <h1 className="page-title">Tailor a CV</h1>
+      <h1 className="page-title">Create a CV</h1>
       <p className="lead">The CV uses only confirmed vault entries. Each line is checked against its source, and lines that cannot be backed up are removed.</p>
       <div className="grid-side">
         <Panel title="Job advert">
           <div className="stack">
-            <Field label="Name on the CV"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your Name" /></Field>
+            <Field label="Name on the CV" hint="Leave empty to use the name in My details."><input value={name} onChange={(e) => setName(e.target.value)} placeholder={profile?.full_name || 'Your Name'} /></Field>
             <textarea rows={12} value={jd} onChange={(e) => setJd(e.target.value)} placeholder="Paste the full job advert, including requirements" />
             <button className="btn btn-primary" disabled={busy || jd.trim().length < 10} onClick={generate}>
               {busy ? 'Writing and checking' : 'Generate CV'}
@@ -62,14 +64,18 @@ export default function TailorCV() {
         <div className="stack">
           <ErrorNotice error={error} onRetry={generate} />
           {!cv ? (
-            <Panel><Empty title="No CV yet">Paste a job advert and generate. Previous versions stay listed on the left.</Empty></Panel>
+            <Panel><Empty title="No CV yet">Paste a job advert on the left and press Generate. Contact details come from <Link to="/profile">My details</Link>.</Empty></Panel>
           ) : (
             <Panel title="Your tailored CV" action={
               <div className="row">
                 <button className="btn btn-outline" onClick={() => exportAs('docx')}>Download Word</button>
                 <button className="btn btn-primary" onClick={() => exportAs('pdf')}>Download PDF</button>
               </div>}>
+              {profile && (profile.email || profile.phone || profile.city) && (
+                <p className="cv-contact">{[profile.email, profile.phone, profile.city, profile.linkedin, profile.github, profile.website].filter(Boolean).join('  |  ')}</p>
+              )}
               {cv.summary && <p className="cv-summary">{cv.summary}</p>}
+              {cv.skills?.length > 0 && <div className="cv-block"><h3>Skills</h3><p>{cv.skills.join(', ')}</p></div>}
               {cv.sections?.map((s) => (
                 <article key={s.entry_id} className="cv-section">
                   <h3>{s.title}</h3>
@@ -77,7 +83,21 @@ export default function TailorCV() {
                   <ul>{s.bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>
                 </article>
               ))}
-              {cv.verified_skills?.length > 0 && <p><strong>Skills backed by evidence: </strong>{cv.verified_skills.join(', ')}</p>}
+              {cv.education?.length > 0 && (
+                <div className="cv-block"><h3>Education</h3>
+                  {cv.education.map((e) => (
+                    <p key={e.entry_id}><strong>{e.title}</strong>{[e.role, e.organisation].filter(Boolean).length > 0 && `, ${[e.role, e.organisation].filter(Boolean).join(', ')}`}
+                      {e.start ? ` (${e.start}${e.end ? ` to ${e.end}` : ''})` : ''}</p>
+                  ))}
+                </div>
+              )}
+              {cv.certificates?.length > 0 && (
+                <div className="cv-block"><h3>Certificates</h3>
+                  {cv.certificates.map((e) => (
+                    <p key={e.entry_id}><strong>{e.title}</strong>{e.organisation ? `, ${e.organisation}` : ''}{e.start ? ` (${e.start})` : ''}</p>
+                  ))}
+                </div>
+              )}
               {cv.gaps?.length > 0 && <div className="notice notice-warn"><strong>The job asks for skills your vault does not show: </strong>{cv.gaps.join(', ')}</div>}
               {cv.warnings?.length > 0 && (
                 <div className="notice notice-warn">
