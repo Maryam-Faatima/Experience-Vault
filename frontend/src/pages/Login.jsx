@@ -8,19 +8,12 @@ import { Field } from '../components/ui.jsx'
 export function AuthFrame({ title, lead, children }) {
   return (
     <div className="auth">
-      <div className="auth-side">
+      <div className="auth-card">
         <Brand />
         <h1>{title}</h1>
-        <p>{lead}</p>
-        <svg viewBox="0 0 320 140" className="auth-art" aria-hidden>
-          <polyline points="20,110 90,60 160,86 230,40 300,70" className="trail" />
-          {[[20, 110, 'var(--violet)'], [90, 60, 'var(--mint)'], [160, 86, 'var(--orange)'], [230, 40, 'var(--mint)'], [300, 70, 'var(--text)']].map(([x, y, c]) => (
-            <circle key={x} cx={x} cy={y} r="8" fill={c} />
-          ))}
-        </svg>
-        <p className="muted small">Every CV line links back to a document, repository or certificate you imported.</p>
+        <p className="auth-lead">{lead}</p>
+        {children}
       </div>
-      <div className="auth-form">{children}</div>
     </div>
   )
 }
