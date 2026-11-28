@@ -10,9 +10,9 @@ export default function StatusBanner() {
 
   const check = useCallback(async (refresh = false) => {
     try {
-      await api.get('/health', { timeout: 8000, auth: false })
+      await api.get('/health', { timeout: 90000, auth: false })
       setApiError(null)
-      const p = await api.get(`/health/providers${refresh ? '?refresh=true' : ''}`, { timeout: 20000, auth: false })
+      const p = await api.get(`/health/providers${refresh ? '?refresh=true' : ''}`, { timeout: 90000, auth: false })
       setProviders(p)
     } catch (e) {
       setApiError(e)
