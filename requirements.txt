@@ -14,4 +14,5 @@ scikit-learn>=1.4
 # sentence-transformers>=3.0
 cryptography>=42
 PyJWT>=2.8
+psycopg2-binary>=2.9   # Postgres / Supabase
 pytest>=8.0

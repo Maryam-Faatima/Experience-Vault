@@ -30,9 +30,19 @@ def _b(name: str, default: str) -> bool:
     return _f(name, default).lower() in {"1", "true", "yes", "on"}
 
 
+def _db_url() -> str:
+    url = _f("DATABASE_URL", "sqlite:///./vault.db")
+    # Supabase/Heroku style URLs say postgres:// or postgresql://; SQLAlchemy needs the driver named.
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://"):]
+    return url
+
+
 @dataclass
 class Settings:
-    database_url: str = field(default_factory=lambda: _f("DATABASE_URL", "sqlite:///./vault.db"))
+    database_url: str = field(default_factory=_db_url)
     # Model router: primary and fallback provider names: gemini | groq | ollama | mock
     llm_primary: str = field(default_factory=lambda: _f("LLM_PRIMARY", "groq"))
     llm_fallback: str = field(default_factory=lambda: _f("LLM_FALLBACK", "gemini"))

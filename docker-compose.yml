@@ -7,16 +7,16 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: ${DATABASE_URL:-sqlite:////data/vault.db}
+      PORT: "8000"
     ports: ["8000:8000"]
     volumes: ["vault_data:/data"]
 
-  ui:
-    build: .
-    command: ["streamlit", "run", "ui/streamlit_app.py", "--server.port=8501", "--server.address=0.0.0.0"]
-    env_file: .env
-    environment:
-      API_URL: http://api:8000
-    ports: ["8501:8501"]
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports: ["8080:8080"]
     depends_on: [api]
 
   eval:
