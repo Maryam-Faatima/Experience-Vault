@@ -45,3 +45,22 @@ def test_push_endpoint_requires_approval(db, mock_llm):
                           new_content="n", status="pending")
     s.add(req); s.commit()
     assert c.post(f"/approvals/{req.id}/push", headers={"X-User-Id": "t2"}).status_code == 403
+
+
+def test_crash_still_reaches_the_page_with_cors(db, monkeypatch):
+    """An unhandled error must keep its CORS header, or the browser reports a fake CORS problem."""
+    from app import api as api_mod
+    c = TestClient(app, raise_server_exceptions=False)
+    monkeypatch.setattr(api_mod.service, "list_entries", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    r = c.get("/entries", headers={"X-User-Id": "t3", "Origin": "http://localhost:5173"})
+    assert r.status_code == 500 and r.json()["error"]["code"] == "internal_error"
+    assert r.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+def test_github_push_errors_are_explained():
+    import httpx
+    from app.sync.github import explain
+    req = httpx.Request("PUT", "https://api.github.com/repos/jane/jane/contents/README.md")
+    assert explain(httpx.Response(401, request=req), "update", "jane", "jane", False).code == "github_token_missing"
+    assert explain(httpx.Response(403, request=req), "update", "jane", "jane", True).code == "github_forbidden"
+    assert explain(httpx.Response(404, request=req), "update", "jane", "jane", True).code == "github_repo_not_found"
