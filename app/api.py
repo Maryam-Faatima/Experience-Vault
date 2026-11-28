@@ -21,7 +21,8 @@ from .agent.assistant import Assistant
 from .auth import current_user_id as uid
 from .auth import get_db, router as auth_router
 from .config import settings
-from .db import ApprovalRequest, ArtefactVersion, AuditEvent, Conflict, LLMCacheEntry, UsageLog, session, utcnow
+from .db import (ApprovalRequest, ArtefactVersion, AuditEvent, Conflict, LLMCacheEntry, UsageLog, User, session,
+                 utcnow)
 from .ingest import pipeline
 from .llm import get_router
 from .security import delete_tokens, store_token
@@ -217,13 +218,62 @@ def cv_get(version_id: int, db=Depends(get_db), user: str = Depends(uid)):
 
 
 @app.get("/cv/{version_id}/export")
-def cv_export(version_id: int, fmt: str = "pdf", name: str = "Your Name", db=Depends(get_db), user: str = Depends(uid)):
+def cv_export(version_id: int, fmt: str = "pdf", name: str = "", db=Depends(get_db), user: str = Depends(uid)):
     v = db.get(ArtefactVersion, version_id)
     if not v or v.user_id != user:
         raise _not_found("CV version")
+    u = db.get(User, user)
+    profile = (u.profile if u else None) or {}
+    # Name on the CV: what was typed, else the Profile page, else the account name.
+    typed = name.strip()
+    who = typed if typed and typed != "Your Name" else (profile.get("full_name") or (u.name if u else "") or "Your Name")
     if fmt == "docx":
-        return Response(export.to_docx(name, v.content), media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-    return Response(export.to_pdf(name, v.content), media_type="application/pdf")
+        return Response(export.to_docx(who, v.content, profile),
+                        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    return Response(export.to_pdf(who, v.content, profile), media_type="application/pdf")
+
+
+# --- profile (contact details printed on the CV) -----------------------------------------------------
+PROFILE_FIELDS = ("full_name", "email", "phone", "city", "linkedin", "github", "website")
+
+
+class ProfileBody(BaseModel):
+    full_name: str = ""
+    email: str = ""
+    phone: str = ""
+    city: str = ""
+    linkedin: str = ""
+    github: str = ""
+    website: str = ""
+
+
+def _profile_dict(u: Optional[User]) -> dict:
+    p = (u.profile if u else None) or {}
+    out = {k: p.get(k, "") for k in PROFILE_FIELDS}
+    if not out["full_name"] and u:
+        out["full_name"] = u.name or ""
+    if not out["email"] and u:
+        out["email"] = u.email or ""
+    return out
+
+
+@app.get("/profile")
+def get_profile(db=Depends(get_db), user: str = Depends(uid)):
+    return _profile_dict(db.get(User, user))
+
+
+@app.put("/profile")
+def put_profile(body: ProfileBody, db=Depends(get_db), user: str = Depends(uid)):
+    u = db.get(User, user)
+    if not u:
+        raise _not_found("Account")
+    clean = {k: (getattr(body, k) or "").strip()[:200] for k in PROFILE_FIELDS}
+    if clean["email"] and ("@" not in clean["email"] or " " in clean["email"]):
+        raise errors.AppError("That email address is not valid", code="invalid_email", status=422,
+                              hint="Use the format name@example.com.")
+    u.profile = clean
+    db.commit()
+    return _profile_dict(u)
 
 
 # --- assistant (RAG + tool calling) ------------------------------------------------------------------
