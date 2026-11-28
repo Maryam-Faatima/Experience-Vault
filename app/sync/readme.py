@@ -50,14 +50,23 @@ def _hash(diff: str, new: str) -> str:
     return hashlib.sha256((diff + "\0" + new).encode()).hexdigest()
 
 
+def split_target(target: str) -> tuple[str, str, str]:
+    """'owner/repo:README.md' -> (owner, repo, path)."""
+    repo_part, _, path = target.partition(":")
+    owner, _, repo = repo_part.partition("/")
+    return owner, repo or owner, path or "README.md"
+
+
 def propose_readme_diff(db, user_id: str, owner: str, entries: list, current: Optional[str] = None,
-                        token: Optional[str] = None) -> ApprovalRequest:
+                        token: Optional[str] = None, repo: Optional[str] = None) -> ApprovalRequest:
+    """repo defaults to owner/owner, GitHub's special profile repository whose README shows on the profile page."""
+    repo = (repo or owner).strip()
     token = token or get_token(db, user_id, "github")
     if current is None:
-        current, _ = github.get_file(owner, owner, "README.md", token)
+        current, _ = github.get_file(owner, repo, "README.md", token)
     new = merge_section(current, build_section(entries))
     diff = make_diff(current, new)
-    req = ApprovalRequest(user_id=user_id, action="push_readme", target=f"{owner}/{owner}:README.md", diff=diff,
+    req = ApprovalRequest(user_id=user_id, action="push_readme", target=f"{owner}/{repo}:README.md", diff=diff,
                           diff_hash=_hash(diff, new), new_content=new, status="pending")
     db.add(req)
     audit(db, user_id, "system", "approval_requested", target=req.target, diff_hash=req.diff_hash)
@@ -90,12 +99,12 @@ def push_readme(db, user_id: str, request_id: int, token: Optional[str] = None) 
         raise ApprovalRequired("this change has not been approved")
     if _hash(req.diff, req.new_content) != req.diff_hash:
         raise ApprovalRequired("approved diff no longer matches the content to push")
-    owner = req.target.split("/")[0]
+    owner, repo, path = split_target(req.target)
     token = token or get_token(db, user_id, "github")
-    current, sha = github.get_file(owner, owner, "README.md", token)
+    current, sha = github.get_file(owner, repo, path, token)
     if make_diff(current, req.new_content) != req.diff:
         raise ApprovalRequired("the remote README changed since the diff was approved; propose a new diff")
-    out = github.put_file(owner, owner, req.new_content, sha, "Update profile via Experience Vault", "README.md", token)
+    out = github.put_file(owner, repo, req.new_content, sha, "Update profile via Experience Vault", path, token)
     req.status = "executed"
     audit(db, user_id, "system", "readme_pushed", target=req.target, diff_hash=req.diff_hash,
           commit=out.get("commit", {}).get("sha"))

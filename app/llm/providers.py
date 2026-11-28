@@ -6,6 +6,8 @@ spend any of the free-tier quota.
 from __future__ import annotations
 
 import json
+import threading
+import time
 from dataclasses import dataclass
 from typing import Callable, Optional
 
@@ -14,6 +16,60 @@ import httpx
 from .. import errors
 from ..config import settings
 from ..errors import ProviderError  # noqa: F401  (re-exported for older imports)
+
+
+# Failures tied to ONE key: try the next key instead of giving up on the provider.
+ROTATE_CODES = {"provider_auth_failed", "provider_quota_exhausted", "provider_rate_limited"}
+
+
+def mask(key: str) -> str:
+    return f"...{key[-4:]}" if len(key) > 8 else "..."
+
+
+class KeyPool:
+    """Several API keys for one provider, given comma separated in .env (KEY_A,KEY_B).
+
+    The current key is used until it hits a key-specific failure (bad key, rate limit, quota). That key is then
+    benched for a cooldown and the next key is tried at once. Keys are never logged or returned in full.
+    """
+
+    def __init__(self, raw: str):
+        self.keys = [k.strip().strip('"').strip("'") for k in (raw or "").split(",") if k.strip()]
+        self.idx = 0
+        self._bench: dict[int, tuple[float, ProviderError]] = {}
+        self._lock = threading.Lock()
+
+    def __len__(self):
+        return len(self.keys)
+
+    def label(self, i: int) -> str:
+        return f"key {i + 1} of {len(self.keys)} ({mask(self.keys[i])})" if len(self.keys) > 1 else "key"
+
+    def available(self) -> list[int]:
+        now = time.monotonic()
+        with self._lock:
+            order = [(self.idx + n) % len(self.keys) for n in range(len(self.keys))]
+            return [i for i in order if self._bench.get(i, (0, None))[0] <= now]
+
+    def bench(self, i: int, err: ProviderError):
+        if err.code == "provider_rate_limited":
+            cool = err.retry_after or settings.cooldown_rate_limit_s
+        else:
+            cool = settings.cooldown_auth_s
+        with self._lock:
+            self._bench[i] = (time.monotonic() + cool, err)
+            if self.idx == i:
+                self.idx = (i + 1) % len(self.keys)
+
+    def promote(self, i: int):
+        with self._lock:
+            self.idx = i
+            self._bench.pop(i, None)
+
+    def benched(self) -> list[tuple[int, float, ProviderError]]:
+        now = time.monotonic()
+        with self._lock:
+            return [(i, until - now, e) for i, (until, e) in self._bench.items() if until > now]
 
 
 @dataclass
@@ -38,6 +94,65 @@ class Provider:
         """Cheap reachability, key and model check. Never raises."""
         return {"provider": self.name, "model": self.model, "ok": True, "code": "ok", "message": "ready"}
 
+    @property
+    def key_count(self) -> int:
+        return 1
+
+    # multi-key rotation ------------------------------------------------------------------------
+    def _with_keys(self, pool: "KeyPool", fn):
+        """Run fn(key), moving to the next key on key-specific failures. Raises once every key has failed."""
+        if not pool.keys:
+            raise errors.not_configured(self.name)
+        failures: list[tuple[int, ProviderError]] = []
+        for i in pool.available():
+            try:
+                out = fn(pool.keys[i])
+                pool.promote(i)
+                return out
+            except ProviderError as e:
+                if e.code not in ROTATE_CODES:
+                    raise
+                pool.bench(i, e)
+                failures.append((i, e))
+                if len(pool) == 1:
+                    raise
+        for i, left, e in pool.benched():  # include keys that were already cooling down
+            if i not in {f[0] for f in failures}:
+                e2 = ProviderError(e.message, code=e.code, source=self.name, retry_after=int(left) + 1, hint=e.hint)
+                failures.append((i, e2))
+        if len(pool) == 1 and failures:
+            raise failures[0][1]
+        codes = {e.code for _, e in failures}
+        code = "provider_rate_limited" if codes == {"provider_rate_limited"} else (
+            "provider_quota_exhausted" if "provider_quota_exhausted" in codes or "provider_rate_limited" in codes
+            else "provider_auth_failed")
+        retry = [e.retry_after for _, e in failures if e.retry_after]
+        summary = "; ".join(f"{pool.label(i)}: {e.message}" for i, e in sorted(failures, key=lambda f: f[0]))
+        raise ProviderError(f"all {len(pool)} {self.name} keys failed ({summary})", code=code,
+                            status=429 if code != "provider_auth_failed" else 502, source=self.name,
+                            retry_after=min(retry) if retry else None,
+                            hint=failures[-1][1].hint if failures else "",
+                            details={"keys": [{"key": pool.label(i), "code": e.code} for i, e in failures]})
+
+    def _check_keys(self, pool: "KeyPool", check_one) -> dict:
+        """Health check for every key; ok if at least one key works."""
+        if not pool.keys:
+            e = errors.not_configured(self.name)
+            return {"provider": self.name, "model": self.model, "ok": False, "code": e.code,
+                    "message": e.message, "hint": e.hint}
+        results = []
+        for i, k in enumerate(pool.keys):
+            r = check_one(k)
+            r["key"] = pool.label(i)
+            results.append(r)
+        good = [r for r in results if r["ok"]]
+        base = dict(good[0] if good else results[0])
+        base["ok"] = bool(good)
+        if len(results) > 1:
+            base["keys"] = [{"key": r["key"], "ok": r["ok"], "code": r["code"], "message": r["message"]} for r in results]
+            base["message"] = (f"{len(good)} of {len(results)} keys working" + ("" if good else f": {results[0]['message']}"))
+        return base
+
     # shared HTTP helper --------------------------------------------------------------------------
     def _request(self, method: str, url: str, timeout: float | None = None, **kw) -> httpx.Response:
         try:
@@ -49,10 +164,6 @@ class Provider:
         return r
 
     def _check_via(self, method: str, url: str, **kw) -> dict:
-        if not self.configured:
-            e = errors.not_configured(self.name)
-            return {"provider": self.name, "model": self.model, "ok": False, "code": e.code,
-                    "message": e.message, "hint": e.hint}
         try:
             self._request(method, url, timeout=8, **kw)
             return {"provider": self.name, "model": self.model, "ok": True, "code": "ok",
@@ -67,16 +178,18 @@ class GeminiProvider(Provider):
     base = "https://generativelanguage.googleapis.com/v1beta"
 
     def __init__(self, key: str | None = None, model: str | None = None):
-        self.key = key if key is not None else settings.gemini_api_key
+        self.pool = KeyPool(key if key is not None else settings.gemini_api_key)
         self.model = model or settings.gemini_model
 
     @property
     def configured(self) -> bool:
-        return bool(self.key)
+        return bool(self.pool.keys)
+
+    @property
+    def key_count(self) -> int:
+        return max(1, len(self.pool))
 
     def complete(self, system, prompt, json_mode=True, temperature=0.0):
-        if not self.key:
-            raise errors.not_configured(self.name)
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
@@ -84,8 +197,8 @@ class GeminiProvider(Provider):
         }
         if json_mode:
             body["generationConfig"]["responseMimeType"] = "application/json"
-        r = self._request("POST", f"{self.base}/models/{self.model}:generateContent",
-                          params={"key": self.key}, json=body)
+        r = self._with_keys(self.pool, lambda key: self._request(
+            "POST", f"{self.base}/models/{self.model}:generateContent", params={"key": key}, json=body))
         j = r.json()
         try:
             text = j["candidates"][0]["content"]["parts"][0]["text"]
@@ -98,7 +211,8 @@ class GeminiProvider(Provider):
         return Completion(text, u.get("promptTokenCount", 0), u.get("candidatesTokenCount", 0))
 
     def check(self) -> dict:
-        return self._check_via("GET", f"{self.base}/models/{self.model}", params={"key": self.key})
+        return self._check_keys(self.pool, lambda key: self._check_via(
+            "GET", f"{self.base}/models/{self.model}", params={"key": key}))
 
 
 class GroqProvider(Provider):
@@ -106,16 +220,18 @@ class GroqProvider(Provider):
     base = "https://api.groq.com/openai/v1"
 
     def __init__(self, key: str | None = None, model: str | None = None):
-        self.key = key if key is not None else settings.groq_api_key
+        self.pool = KeyPool(key if key is not None else settings.groq_api_key)
         self.model = model or settings.groq_model
 
     @property
     def configured(self) -> bool:
-        return bool(self.key)
+        return bool(self.pool.keys)
+
+    @property
+    def key_count(self) -> int:
+        return max(1, len(self.pool))
 
     def complete(self, system, prompt, json_mode=True, temperature=0.0):
-        if not self.key:
-            raise errors.not_configured(self.name)
         body = {
             "model": self.model,
             "temperature": temperature,
@@ -123,16 +239,16 @@ class GroqProvider(Provider):
         }
         if json_mode:
             body["response_format"] = {"type": "json_object"}
-        r = self._request("POST", f"{self.base}/chat/completions",
-                          headers={"Authorization": f"Bearer {self.key}"}, json=body)
+        r = self._with_keys(self.pool, lambda key: self._request(
+            "POST", f"{self.base}/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=body))
         j = r.json()
         u = j.get("usage", {})
         return Completion(j["choices"][0]["message"]["content"] or "", u.get("prompt_tokens", 0),
                           u.get("completion_tokens", 0))
 
     def check(self) -> dict:
-        return self._check_via("GET", f"{self.base}/models/{self.model}",
-                               headers={"Authorization": f"Bearer {self.key}"})
+        return self._check_keys(self.pool, lambda key: self._check_via(
+            "GET", f"{self.base}/models/{self.model}", headers={"Authorization": f"Bearer {key}"}))
 
 
 class OllamaProvider(Provider):

@@ -29,9 +29,10 @@ class RateLimiter:
         self._calls: dict[str, deque] = {}
         self._lock = threading.Lock()
 
-    def acquire(self, provider: str) -> float:
-        """Blocks until a call is allowed. Returns seconds waited. Raises if the wait would be too long."""
-        limit = self.rpm.get(provider, 0)
+    def acquire(self, provider: str, keys: int = 1) -> float:
+        """Blocks until a call is allowed. Returns seconds waited. Raises if the wait would be too long.
+        With several keys the provider's per-minute allowance grows with the number of keys."""
+        limit = self.rpm.get(provider, 0) * max(1, keys)
         if limit <= 0:
             return 0.0
         waited = 0.0

@@ -5,6 +5,7 @@ import { Empty, Field, Panel } from '../components/ui.jsx'
 
 export default function GithubSync() {
   const [owner, setOwner] = useState('')
+  const [repo, setRepo] = useState('')
   const [token, setToken] = useState('')
   const [items, setItems] = useState([])
   const [error, setError] = useState(null)
@@ -28,7 +29,10 @@ export default function GithubSync() {
         <Panel title="Draft an update">
           <div className="stack">
             <Field label="GitHub username"><input value={owner} onChange={(e) => setOwner(e.target.value)} /></Field>
-            <button className="btn btn-primary" disabled={!owner.trim() || busy} onClick={() => act(() => api.post('/sync/readme/propose', { owner }), 'Draft created.')}>Draft README change</button>
+            <Field label="Repository" hint={`Leave empty to use your profile repository (${owner.trim() || 'username'}/${owner.trim() || 'username'}), the one whose README shows on your GitHub profile.`}>
+              <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder={owner.trim() || 'username'} />
+            </Field>
+            <button className="btn btn-primary" disabled={!owner.trim() || busy} onClick={() => act(() => api.post('/sync/readme/propose', { owner, repo: repo.trim() || null }), 'Draft created.')}>Draft README change</button>
           </div>
         </Panel>
         <Panel title="Access token">

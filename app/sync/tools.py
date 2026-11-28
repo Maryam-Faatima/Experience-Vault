@@ -23,9 +23,9 @@ class Tool:
     fn: Callable
 
 
-def _read_readme(ctx, owner: str):
+def _read_readme(ctx, owner: str, repo: str | None = None):
     from . import github
-    text, _ = github.get_file(owner, owner, "README.md", ctx.get("token"))
+    text, _ = github.get_file(owner, repo or owner, "README.md", ctx.get("token"))
     return {"chars": len(text), "has_section": readme.START in text}
 
 
@@ -36,9 +36,10 @@ def _search_vault(ctx, query: str, k: int = 5):
     return [{"entry_id": i, "score": round(s, 4)} for i, s in top]
 
 
-def _propose_diff(ctx, owner: str):
+def _propose_diff(ctx, owner: str, repo: str | None = None):
     entries = service.list_entries(ctx["db"], ctx["user_id"], "confirmed")
-    req = readme.propose_readme_diff(ctx["db"], ctx["user_id"], owner, entries, ctx.get("current_readme"), ctx.get("token"))
+    req = readme.propose_readme_diff(ctx["db"], ctx["user_id"], owner, entries, ctx.get("current_readme"),
+                                     ctx.get("token"), repo=repo)
     return {"approval_request_id": req.id, "status": req.status}
 
 
@@ -47,9 +48,9 @@ def _push(ctx, request_id: int):
 
 
 REGISTRY: dict[str, Tool] = {t.name: t for t in [
-    Tool("read_readme", "low", "args {owner}: read the user's current profile README", _read_readme),
+    Tool("read_readme", "low", "args {owner, repo?}: read a README (repo defaults to the profile repo owner/owner)", _read_readme),
     Tool("search_vault", "low", "args {query,k}: hybrid search over confirmed vault entries", _search_vault),
-    Tool("propose_readme_diff", "low", "args {owner}: build a README diff from the vault and request approval", _propose_diff),
+    Tool("propose_readme_diff", "low", "args {owner, repo?}: build a README diff from the vault and request approval", _propose_diff),
     Tool("push_readme", "high", "args {request_id}: push an APPROVED diff to GitHub", _push),
 ]}
 

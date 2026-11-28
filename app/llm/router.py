@@ -130,7 +130,7 @@ class LLMRouter:
     def _call(self, prov: Provider, task: str, system: str, prompt: str, fb: bool):
         """One HTTP call with a single back-off retry for transient failures."""
         for attempt in range(2):
-            self.limiter.acquire(prov.name)
+            self.limiter.acquire(prov.name, getattr(prov, "key_count", 1))
             t0 = time.time()
             try:
                 c = prov.complete(system, prompt, json_mode=True)
