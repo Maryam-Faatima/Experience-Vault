@@ -258,12 +258,13 @@ def github_token(body: TokenBody, db=Depends(get_db), user: str = Depends(uid)):
 
 class ProposeBody(BaseModel):
     owner: str
+    repo: Optional[str] = None  # empty = the profile repository owner/owner
 
 
 @app.post("/sync/readme/propose")
 def propose(body: ProposeBody, db=Depends(get_db), user: str = Depends(uid)):
     ents = service.list_entries(db, user, "confirmed")
-    req = readme.propose_readme_diff(db, user, body.owner, ents)
+    req = readme.propose_readme_diff(db, user, body.owner.strip(), ents, repo=(body.repo or "").strip() or None)
     return {"id": req.id, "diff": req.diff, "status": req.status}
 
 

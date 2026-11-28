@@ -49,8 +49,11 @@ def explain(r: httpx.Response, action: str, owner: str, repo: str, has_token: bo
     if r.status_code == 404:
         return GitHubError(f"Repository {target} was not found, or the token cannot see it", code="github_repo_not_found",
                            status=404, source="github",
-                           hint=f"Your profile README lives in a public repository named exactly like your username "
-                                f"({target}). Create it on GitHub, or add it to the token's repository access.")
+                           hint=(f"{target} is GitHub's special profile repository (named exactly like the username). "
+                                 "Either create it on GitHub, or type an existing repository in the Repository field. "
+                                 if owner == repo else
+                                 f"Check the spelling of {target}. ")
+                                + "If it exists, add it to the token's repository access.")
     if r.status_code in (409, 422):
         return GitHubError("GitHub refused the update because the README changed or the request was invalid",
                            code="github_conflict", status=409, source="github",
