@@ -1,0 +1,93 @@
+/* 3D depth layer: tactile buttons, lifted panels, tilting cards, a spinning cube.
+   Pure CSS plus a few lines of JS (src/tilt.js). Loaded after styles.css. */
+:root {
+  --edge: #14181a;
+  --mint-edge: #1b9a78;
+  --lift: 0 14px 26px -14px rgba(0, 0, 0, 0.75);
+}
+
+body {
+  background:
+    radial-gradient(1100px 560px at 85% -12%, rgba(164, 139, 245, 0.16), transparent 60%),
+    radial-gradient(900px 520px at -8% 112%, rgba(52, 216, 168, 0.13), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Chrome that floats above the page */
+.topbar { box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.7); position: relative; z-index: 2; }
+.sidebar { box-shadow: 6px 0 18px -10px rgba(0, 0, 0, 0.6); position: relative; z-index: 1; }
+.brand svg { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.55)); }
+
+/* Navigation: items press in, the active one stands out */
+.nav-item { transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease; }
+.nav-item:hover { transform: translateX(3px); }
+.nav-item.active { box-shadow: inset 3px 0 0 var(--mint), 0 3px 0 var(--edge), 0 8px 14px -8px rgba(0, 0, 0, 0.7); }
+.nav-num { box-shadow: 0 2px 0 var(--edge); }
+
+/* Panels have thickness */
+.panel, .step, .stat {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 55%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 3px 0 var(--edge), var(--lift);
+}
+.panel { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.panel:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 5px 0 var(--edge), 0 20px 30px -14px rgba(0, 0, 0, 0.8); }
+.step.next { box-shadow: 0 0 0 1px var(--mint), 0 3px 0 var(--mint-edge), 0 16px 26px -14px rgba(52, 216, 168, 0.45); }
+.step.done .step-num { box-shadow: 0 3px 0 var(--mint-edge); }
+.stat { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 5px 0 var(--edge), var(--lift); }
+
+/* Tilt-on-hover cards; --rx/--ry/--mx/--my are set by src/tilt.js */
+.stat, .step, .auth-card {
+  --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 0%;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.16s ease-out, box-shadow 0.2s ease;
+  position: relative;
+}
+.stat::after, .step::after, .auth-card::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.10), transparent 60%);
+  transition: opacity 0.2s ease;
+}
+.stat:hover::after, .step:hover::after, .auth-card:hover::after { opacity: 1; }
+
+/* Tactile buttons: they sit on a visible edge and press down */
+.btn { transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.1s ease, background 0.1s ease; }
+.btn-primary { box-shadow: 0 4px 0 var(--mint-edge), 0 10px 16px -8px rgba(0, 0, 0, 0.7); }
+.btn-outline { box-shadow: 0 3px 0 var(--edge), 0 8px 14px -8px rgba(0, 0, 0, 0.7); }
+.btn-danger { box-shadow: 0 3px 0 rgba(242, 107, 58, 0.35); }
+.btn-primary:hover:not(:disabled), .btn-outline:hover:not(:disabled), .btn-danger:hover:not(:disabled) { transform: translateY(-2px); }
+.btn-primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--mint-edge); }
+.btn-outline:active:not(:disabled), .btn-danger:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+
+/* Inputs look carved in */
+input, select, textarea { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45); }
+input:focus, select:focus, textarea:focus { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(52, 216, 168, 0.18); }
+
+/* Chat bubbles and small bits */
+.msg { box-shadow: 0 3px 0 var(--edge), 0 10px 16px -10px rgba(0, 0, 0, 0.7); }
+.tag { box-shadow: 0 2px 0 var(--edge); }
+.diff { box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5); }
+
+/* Sign-in: spinning cube above the card */
+.auth { align-content: center; gap: 6px; }
+.cube-wrap { width: 76px; height: 76px; margin: 0 auto 18px; perspective: 520px; filter: drop-shadow(0 18px 14px rgba(0, 0, 0, 0.5)); }
+.cube {
+  position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+  transform: rotateX(-24deg) rotateY(30deg); animation: cube-spin 16s linear infinite;
+}
+.cube i { position: absolute; inset: 0; border: 1.5px solid; }
+.cube i:nth-child(1) { transform: translateZ(38px); border-color: var(--mint); background: rgba(52, 216, 168, 0.22); }
+.cube i:nth-child(2) { transform: rotateY(180deg) translateZ(38px); border-color: var(--violet); background: rgba(164, 139, 245, 0.22); }
+.cube i:nth-child(3) { transform: rotateY(90deg) translateZ(38px); border-color: var(--orange); background: rgba(242, 107, 58, 0.22); }
+.cube i:nth-child(4) { transform: rotateY(-90deg) translateZ(38px); border-color: var(--sky); background: rgba(108, 184, 240, 0.22); }
+.cube i:nth-child(5) { transform: rotateX(90deg) translateZ(38px); border-color: var(--text); background: rgba(231, 236, 238, 0.12); }
+.cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(38px); border-color: var(--muted); background: rgba(141, 152, 158, 0.12); }
+@keyframes cube-spin { to { transform: rotateX(-24deg) rotateY(390deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cube { animation: none; }
+  .stat, .step, .auth-card, .panel, .btn, .nav-item { transition: none; transform: none !important; }
+}
+@media (hover: none) {
+  .stat, .step, .auth-card { transform: none; }
+}

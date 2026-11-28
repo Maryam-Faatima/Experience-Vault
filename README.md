@@ -6,7 +6,15 @@ Experience Vault imports a developer's CV, GitHub repositories and certificates 
 job-tailored CVs whose every claim is traceable to evidence, answers questions about the vault with a grounded
 assistant, and syncs a GitHub profile README behind an approval gate.
 
-Deploying: see `DEPLOY.md` (Hugging Face Space for the API, Supabase for Postgres, Vercel for `frontend/`).
+## Live demo
+| Part | URL |
+|---|---|
+| Web app (Vercel) | https://experience-vault-seven.vercel.app/ |
+| API (Render) | https://experience-vault.onrender.com (health check: `/health`, interactive docs: `/docs`) |
+
+The API runs on Render's free plan, so the first request after a quiet period takes 30 to 60 seconds while it wakes up.
+The hosted demo uses the hashing embedder to fit the free 512 MB instance; reported evaluation results use BGE (`EMBEDDER=bge`) locally.
+Database: Supabase Postgres. Deployment notes: `DEPLOY.md`.
 
 ## Architecture
 ```

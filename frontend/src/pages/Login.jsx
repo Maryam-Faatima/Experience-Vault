@@ -3,11 +3,12 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import ErrorNotice from '../components/ErrorNotice.jsx'
 import { Brand } from '../components/Layout.jsx'
-import { Field } from '../components/ui.jsx'
+import { Cube3D, Field } from '../components/ui.jsx'
 
 export function AuthFrame({ title, lead, children }) {
   return (
     <div className="auth">
+      <Cube3D />
       <div className="auth-card">
         <Brand />
         <h1>{title}</h1>
