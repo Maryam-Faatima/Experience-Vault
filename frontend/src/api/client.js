@@ -45,8 +45,9 @@ async function diagnoseNetworkFailure() {
     clearTimeout(t)
     return new ApiError({
       kind: 'cors', code: 'cors_blocked', source: 'network',
-      message: 'The API server is running, but it refused requests from this page (CORS).',
-      hint: `Add ${pageOrigin} to CORS_ORIGINS in the API's .env file and restart the API server.`,
+      message: 'The API server is running, but the browser blocked its reply.',
+      hint: `Usually CORS: add ${pageOrigin} to CORS_ORIGINS in the API's .env and restart the API. `
+        + 'If other pages work and only this action fails, the API crashed on it: check the terminal running the API for the error.',
     })
   } catch {
     return new ApiError({

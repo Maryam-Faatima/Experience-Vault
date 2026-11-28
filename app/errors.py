@@ -227,7 +227,17 @@ def install_handlers(app):
                               hint="See the API server log for details."))
 
     @app.exception_handler(Exception)
-    async def _unhandled(_: Request, exc: Exception):
+    async def _unhandled(request: Request, exc: Exception):
+        # This handler runs OUTSIDE the CORS middleware, so without the header below the browser would hide
+        # this reply and the page would wrongly report a CORS problem instead of the real error.
         log.exception("unhandled error")
-        return _resp(AppError(f"Unexpected server error: {type(exc).__name__}", code="internal_error",
-                              hint="This is a bug in the API. The server log has the full traceback."))
+        resp = _resp(AppError(f"Unexpected server error: {type(exc).__name__}: {str(exc)[:200]}",
+                              code="internal_error",
+                              hint="This is a bug in the API. The terminal running the API has the full traceback."))
+        from .config import settings
+        origin = request.headers.get("origin")
+        if origin and (origin in settings.cors_origins or "*" in settings.cors_origins):
+            resp.headers["Access-Control-Allow-Origin"] = origin
+            resp.headers["Access-Control-Allow-Credentials"] = "true"
+            resp.headers["Vary"] = "Origin"
+        return resp
