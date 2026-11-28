@@ -179,7 +179,7 @@ def get_engine():
         args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
         if settings.database_url.startswith("sqlite"):
             args["timeout"] = 15  # wait for a competing writer instead of failing at once
-        _engine = create_engine(settings.database_url, connect_args=args)
+        _engine = create_engine(settings.database_url, connect_args=args, pool_pre_ping=True)
         _Session = sessionmaker(bind=_engine, expire_on_commit=False)
         Base.metadata.create_all(_engine)
         _add_missing_columns(_engine)

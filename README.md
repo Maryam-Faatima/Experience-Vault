@@ -6,6 +6,8 @@ Experience Vault imports a developer's CV, GitHub repositories and certificates 
 job-tailored CVs whose every claim is traceable to evidence, answers questions about the vault with a grounded
 assistant, and syncs a GitHub profile README behind an approval gate.
 
+Deploying: see `DEPLOY.md` (Hugging Face Space for the API, Supabase for Postgres, Vercel for `frontend/`).
+
 ## Architecture
 ```
 React app (frontend/)  --HTTPS + JWT-->  FastAPI (app/api.py)
