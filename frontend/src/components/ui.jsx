@@ -14,6 +14,14 @@ export function Panel({ title, action, children, className = '' }) {
   )
 }
 
+export function Cube3D() {
+  return (
+    <div className="cube-wrap" aria-hidden>
+      <div className="cube"><i /><i /><i /><i /><i /><i /></div>
+    </div>
+  )
+}
+
 export function Stat({ label, value, sub, tone }) {
   return (
     <div className={`stat ${tone ? `stat-${tone}` : ''}`}>
