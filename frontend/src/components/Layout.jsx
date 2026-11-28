@@ -2,13 +2,17 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import StatusBanner from './StatusBanner.jsx'
 
-const NAV = [
-  ['/', 'Overview'],
-  ['/import', 'Import'],
-  ['/vault', 'Vault'],
-  ['/tailor', 'Tailor a CV'],
+const STEPS = [
+  ['/', 'Home', null],
+  ['/import', 'Import', '1'],
+  ['/vault', 'Review', '2'],
+  ['/tailor', 'Create a CV', '3'],
+  ['/github', 'GitHub profile', '4'],
+]
+const MORE = [
+  ['/overview', 'Your vault'],
+  ['/profile', 'My details'],
   ['/assistant', 'Ask your vault'],
-  ['/github', 'GitHub profile'],
   ['/usage', 'Usage and activity'],
 ]
 
@@ -34,16 +38,20 @@ export default function Layout() {
       <header className="topbar">
         <Brand />
         <div className="topbar-actions">
-          <button className="btn btn-outline" onClick={() => nav('/import')}>Import evidence</button>
-          <button className="btn btn-primary" onClick={() => nav('/tailor')}>+ New tailored CV</button>
+          <button className="btn btn-outline" onClick={() => nav('/profile')}>My details</button>
+          <button className="btn btn-primary" onClick={() => nav('/tailor')}>Create a CV</button>
         </div>
       </header>
       <aside className="sidebar">
-        <nav>
-          {NAV.map(([to, label]) => (
+        <nav aria-label="Main">
+          {STEPS.map(([to, label, num]) => (
             <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-              {label}
+              {num && <span className="nav-num" aria-hidden>{num}</span>}{label}
             </NavLink>
+          ))}
+          <div className="nav-group">More</div>
+          {MORE.map(([to, label]) => (
+            <NavLink key={to} to={to} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>{label}</NavLink>
           ))}
         </nav>
         <div className="sidebar-foot">

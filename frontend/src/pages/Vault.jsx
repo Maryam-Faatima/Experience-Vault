@@ -73,7 +73,7 @@ export default function Vault() {
 
   return (
     <div className="page">
-      <h1 className="page-title">Vault</h1>
+      <h1 className="page-title">Review your entries</h1>
       <div className="tabs" role="tablist">
         {[['pending', 'To review'], ['confirmed', 'Confirmed'], ['conflicts', `Conflicts (${conflicts.length})`]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{l}</button>
