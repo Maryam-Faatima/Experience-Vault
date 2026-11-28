@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import ErrorNotice from '../components/ErrorNotice.jsx'
 import { Brand } from '../components/Layout.jsx'
-import { Cube3D, Field } from '../components/ui.jsx'
+import { Cube3D, Field, PasswordInput } from '../components/ui.jsx'
 
 export function AuthFrame({ title, lead, children }) {
   return (
@@ -46,7 +46,7 @@ export default function Login() {
       <form onSubmit={submit} className="stack">
         {sessionNote && <div className="notice">{sessionNote}. Log in again to continue.</div>}
         <Field label="Email"><input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <Field label="Password"><input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <Field label="Password"><PasswordInput autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         <ErrorNotice error={error} compact />
         <button className="btn btn-primary btn-wide" disabled={busy}>{busy ? 'Logging in' : 'Log in'}</button>
         <p className="muted small">No account yet? <Link to="/signup">Create one</Link></p>

@@ -6,8 +6,10 @@ import { AuthProvider } from './context/AuthContext.jsx'
 import './styles.css'
 import './styles3d.css'
 import { initTilt } from './tilt.js'
+import { warmUp } from './api/client.js'
 
 initTilt()
+warmUp()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

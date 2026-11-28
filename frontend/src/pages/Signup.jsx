@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import ErrorNotice from '../components/ErrorNotice.jsx'
-import { Field } from '../components/ui.jsx'
+import { Field, PasswordInput } from '../components/ui.jsx'
 import { AuthFrame } from './Login.jsx'
 
 export default function Signup() {
@@ -35,10 +35,10 @@ export default function Signup() {
         <Field label="Name"><input autoComplete="name" value={form.name} onChange={set('name')} /></Field>
         <Field label="Email"><input type="email" autoComplete="email" required value={form.email} onChange={set('email')} /></Field>
         <Field label="Password" hint="At least 8 characters.">
-          <input type="password" autoComplete="new-password" minLength={8} required value={form.password} onChange={set('password')} />
+          <PasswordInput autoComplete="new-password" minLength={8} required value={form.password} onChange={set('password')} />
         </Field>
         <Field label="Confirm password" hint={mismatch ? 'The passwords do not match.' : ''}>
-          <input type="password" autoComplete="new-password" required value={form.confirm} onChange={set('confirm')} aria-invalid={mismatch} />
+          <PasswordInput label="confirmation" autoComplete="new-password" required value={form.confirm} onChange={set('confirm')} aria-invalid={mismatch} />
         </Field>
         <ErrorNotice error={error} compact />
         <button className="btn btn-primary btn-wide" disabled={busy || mismatch}>{busy ? 'Creating account' : 'Create account'}</button>
