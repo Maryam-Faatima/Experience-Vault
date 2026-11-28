@@ -22,6 +22,23 @@ export function Cube3D() {
   )
 }
 
+export function PasswordInput({ label = 'password', ...props }) {
+  const [shown, setShown] = useState(false)
+  return (
+    <div className="pw">
+      <input {...props} type={shown ? 'text' : 'password'} />
+      <button type="button" className="pw-toggle" onClick={() => setShown((v) => !v)}
+        aria-label={shown ? `Hide ${label}` : `Show ${label}`} aria-pressed={shown} title={shown ? 'Hide' : 'Show'}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+          <circle cx="12" cy="12" r="3" />
+          {shown && <path d="M4 4l16 16" />}
+        </svg>
+      </button>
+    </div>
+  )
+}
+
 export function Stat({ label, value, sub, tone }) {
   return (
     <div className={`stat ${tone ? `stat-${tone}` : ''}`}>

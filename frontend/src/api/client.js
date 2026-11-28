@@ -17,6 +17,35 @@ export class ApiError extends Error {
   }
 }
 
+// Free hosting puts the API to sleep when idle, and the first request can take up to a minute.
+// While it boots, the host answers without CORS headers, so fetch() fails. We poll /health until
+// it answers properly, then retry the original request once.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+let waking = null
+export function wakeApi(maxMs = 75000) {
+  if (waking) return waking
+  window.dispatchEvent(new CustomEvent('ev-waking', { detail: true }))
+  waking = (async () => {
+    const until = Date.now() + maxMs
+    while (Date.now() < until) {
+      try {
+        const ctrl = new AbortController()
+        const t = setTimeout(() => ctrl.abort(), 8000)
+        const res = await fetch(`${API_URL}/health`, { signal: ctrl.signal })
+        clearTimeout(t)
+        if (res.status < 500) return true
+      } catch { /* still starting */ }
+      await sleep(2500)
+    }
+    return false
+  })().finally(() => {
+    waking = null
+    window.dispatchEvent(new CustomEvent('ev-waking', { detail: false }))
+  })
+  return waking
+}
+export const warmUp = () => { try { fetch(`${API_URL}/health`, { mode: 'no-cors' }).catch(() => {}) } catch { /* ignore */ } }
+
 let onUnauthorized = () => {}
 export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn }
 
@@ -90,7 +119,12 @@ export async function request(path, { method = 'GET', json, form, timeout = 1200
   const timer = setTimeout(() => ctrl.abort(), timeout)
   let res
   try {
-    res = await fetch(`${API_URL}${path}`, { method, headers, body, signal: ctrl.signal })
+    try {
+      res = await fetch(`${API_URL}${path}`, { method, headers, body, signal: ctrl.signal })
+    } catch (first) {
+      if (first.name === 'AbortError' || path === '/health' || !(await wakeApi())) throw first
+      res = await fetch(`${API_URL}${path}`, { method, headers, body, signal: ctrl.signal })
+    }
   } catch (err) {
     clearTimeout(timer)
     if (err.name === 'AbortError') {
