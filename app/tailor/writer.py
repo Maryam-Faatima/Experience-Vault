@@ -36,6 +36,12 @@ def write_bullets(entries: list, jd: JDParse | None, feedback: dict[int, list[st
     return get_router().complete_json(task, WRITER_SYSTEM, "\n".join(parts), WriterOutput)
 
 
+def _plain(e) -> dict:
+    """An entry copied as it is stored in the vault, for sections that need no rewriting."""
+    return {"entry_id": e.id, "title": e.title, "organisation": e.organisation, "role": e.role,
+            "start": e.start, "end": e.end, "url": e.url}
+
+
 @dataclass
 class CVResult:
     summary: str
@@ -44,6 +50,9 @@ class CVResult:
     warnings: list[dict]
     verified_skills: list[str]
     selected: list[dict] = field(default_factory=list)
+    skills: list[str] = field(default_factory=list)
+    education: list[dict] = field(default_factory=list)
+    certificates: list[dict] = field(default_factory=list)
     mode: str = "full"
     rounds: int = 0
     audit_available: bool = True
@@ -56,7 +65,11 @@ def generate_cv(db, user_id: str, jd_text: str, entries: list, mode: str = "full
                 audit_mode: str = "rules+llm", max_rounds: int = 2, max_entries: int = 6, jd: JDParse | None = None) -> CVResult:
     """mode: 'single_pass' (whole vault in prompt, no audit) | 'retrieval' (rank + write, no audit) | 'full'."""
     jd = jd or parse_jd(jd_text)
-    ranked, gaps = rank_entries(jd, jd_text, entries, retriever)
+    all_entries = list(entries)
+    # Education and certificates are printed as they are in the vault (no model, nothing to invent).
+    # Only work, projects and other entries are ranked and rewritten into bullets.
+    entries = [e for e in all_entries if e.kind not in ("education", "certificate")]
+    ranked, gaps = rank_entries(jd, jd_text, entries, retriever) if entries else ([], [])
     if mode == "single_pass":
         chosen = list(entries)
         selected = [{"entry_id": e.id, "score": None} for e in chosen]
@@ -65,7 +78,7 @@ def generate_cv(db, user_id: str, jd_text: str, entries: list, mode: str = "full
         chosen = [e for r in sel for e in entries if e.id == r.entry_id]
         selected = [{"entry_id": r.entry_id, "score": round(r.score, 3), "covered": r.covered} for r in sel]
     by_id = {e.id: e for e in chosen}
-    out = write_bullets(chosen, jd)
+    out = write_bullets(chosen, jd) if chosen else WriterOutput(summary="", bullets=[])
     bullets = list(out.bullets)
     warnings: list[dict] = []
     rounds = 0
@@ -100,12 +113,23 @@ def generate_cv(db, user_id: str, jd_text: str, entries: list, mode: str = "full
     for e in chosen:
         bs = [b.text for b in bullets if b.entry_id == e.id]
         if bs:
-            sections.append({"entry_id": e.id, "title": e.title, "organisation": e.organisation, "role": e.role,
+            sections.append({"entry_id": e.id, "kind": e.kind, "title": e.title, "organisation": e.organisation, "role": e.role,
                              "start": e.start, "end": e.end, "bullets": bs,
                              "claims": [c.model_dump() for b in bullets if b.entry_id == e.id for c in b.claims]})
     have = {s.lower() for e in chosen for s in (e.tech_stack or [])}
     verified = [s for s in all_skills(jd) if s.lower() in have]
-    res = CVResult(out.summary if mode != "full" or sections else "", sections, gaps, warnings, verified, selected, mode, rounds)
+    # Full skills list: the job's skills first, then every other skill found in confirmed entries.
+    seen = {s.lower() for s in verified}
+    skills = list(verified)
+    for e in all_entries:
+        for sk in (e.tech_stack or []):
+            if sk.lower() not in seen:
+                seen.add(sk.lower())
+                skills.append(sk)
+    education = [_plain(e) for e in all_entries if e.kind == "education"]
+    certificates = [_plain(e) for e in all_entries if e.kind == "certificate"]
+    res = CVResult(out.summary if mode != "full" or sections else "", sections, gaps, warnings, verified, selected,
+                   skills, education, certificates, mode, rounds)
     ver = ArtefactVersion(user_id=user_id, kind="cv", target=jd_text, state="AUDITED" if mode == "full" else "DRAFT",
                           content=res.as_dict())
     db.add(ver)
