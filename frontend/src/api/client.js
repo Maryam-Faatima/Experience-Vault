@@ -120,6 +120,7 @@ export const api = {
   get: (p, o) => request(p, o),
   post: (p, json, o) => request(p, { ...o, method: 'POST', json }),
   patch: (p, json, o) => request(p, { ...o, method: 'PATCH', json }),
+  put: (p, json, o) => request(p, { ...o, method: 'PUT', json }),
   del: (p, o) => request(p, { ...o, method: 'DELETE' }),
   upload: (p, form, o) => request(p, { ...o, method: 'POST', form }),
 }
