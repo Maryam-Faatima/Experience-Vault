@@ -239,8 +239,24 @@ class GroqProvider(Provider):
         }
         if json_mode:
             body["response_format"] = {"type": "json_object"}
-        r = self._with_keys(self.pool, lambda key: self._request(
-            "POST", f"{self.base}/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=body))
+
+        def call(b):
+            return self._with_keys(self.pool, lambda key: self._request(
+                "POST", f"{self.base}/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=b))
+
+        try:
+            r = call(body)
+        except ProviderError as e:
+            if e.code != "provider_bad_request" or not json_mode:
+                raise
+            # gpt-oss on Groq sometimes answers HTTP 400 (json_validate_failed) on a request that is fine:
+            # retry once, then once more without JSON mode (the prompt already asks for JSON).
+            try:
+                r = call(body)
+            except ProviderError as e2:
+                if e2.code != "provider_bad_request":
+                    raise
+                r = call({k: v for k, v in body.items() if k != "response_format"})
         j = r.json()
         u = j.get("usage", {})
         return Completion(j["choices"][0]["message"]["content"] or "", u.get("prompt_tokens", 0),

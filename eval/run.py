@@ -308,8 +308,9 @@ def run_generation(baselines_only: bool):
                      "avg_latency_s": round(sum(times) / len(times), 2) if times else None, "error_examples": errs[:25], "usage": w.summary(len(rows))}
     save("generation.json", out)
     import csv
-    with open(DATA.parent / "results" / "generation_human_review.csv", "w", newline="") as f:
-        wr = csv.DictWriter(f, fieldnames=list(review[0].keys())); wr.writeheader(); wr.writerows(review)
+    if review:  # empty when every model call failed; the errors are already in the result above
+        with open(DATA.parent / "results" / "generation_human_review.csv", "w", newline="") as f:
+            wr = csv.DictWriter(f, fieldnames=list(review[0].keys())); wr.writeheader(); wr.writerows(review)
     return out
 
 

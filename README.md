@@ -88,6 +88,8 @@ python -m pytest -q tests                       # functional tests (mock LLM, no
 python -m eval.gen_data                         # regenerate labelled sets (seeded)
 python -m eval.run all --baselines-only         # harness check, no LLM calls
 python -m eval.run all                          # real run: needs keys and EMBEDDER=bge
+pip install python-pptx
+python -m eval.make_slides --tests "52 passed"   # builds eval/results/evaluation_results.pptx from the results
 ```
 Set `LLM_CACHE=0` for evaluation runs so every measured call reaches the model.
 
