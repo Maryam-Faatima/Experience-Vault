@@ -9,7 +9,7 @@ COPY --chown=user requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Real BGE embeddings (CPU-only torch keeps the image smaller). Build with --build-arg WITH_BGE=0 to skip.
-ARG WITH_BGE=1
+ARG WITH_BGE=0
 RUN if [ "$WITH_BGE" = "1" ]; then \
       pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
       pip install --no-cache-dir sentence-transformers; \
