@@ -1,0 +1,94 @@
+import { useEffect, useState } from 'react'
+import { api, download } from '../api/client.js'
+import ErrorNotice from '../components/ErrorNotice.jsx'
+import { Empty, Field, Panel, Spinner } from '../components/ui.jsx'
+
+export default function TailorCV() {
+  const [jd, setJd] = useState('')
+  const [name, setName] = useState('')
+  const [cv, setCv] = useState(null)
+  const [versions, setVersions] = useState([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+
+  const loadVersions = () => api.get('/cv/versions').then(setVersions).catch(() => {})
+  useEffect(() => { loadVersions() }, [])
+
+  const generate = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await api.post('/cv/generate', { job_description: jd, name: name || 'Your Name' }, { timeout: 300000 })
+      setCv(res)
+      loadVersions()
+    } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+  const open = async (id) => {
+    setError(null)
+    try { const v = await api.get(`/cv/${id}`); setCv({ ...v.content, version_id: v.id }) } catch (e) { setError(e) }
+  }
+  const exportAs = async (fmt) => {
+    setError(null)
+    try { await download(`/cv/${cv.version_id}/export?fmt=${fmt}&name=${encodeURIComponent(name || 'Your Name')}`, `cv-${cv.version_id}.${fmt}`) }
+    catch (e) { setError(e) }
+  }
+
+  return (
+    <div className="page">
+      <h1 className="page-title">Tailor a CV</h1>
+      <p className="lead">The CV uses only confirmed vault entries. Each line is checked against its source, and lines that cannot be backed up are removed.</p>
+      <div className="grid-side">
+        <Panel title="Job advert">
+          <div className="stack">
+            <Field label="Name on the CV"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your Name" /></Field>
+            <textarea rows={12} value={jd} onChange={(e) => setJd(e.target.value)} placeholder="Paste the full job advert, including requirements" />
+            <button className="btn btn-primary" disabled={busy || jd.trim().length < 10} onClick={generate}>
+              {busy ? 'Writing and checking' : 'Generate CV'}
+            </button>
+            {busy && <Spinner label="This takes 3 to 5 model calls" />}
+          </div>
+          {versions.length > 0 && (
+            <>
+              <h3 className="sub">Earlier versions</h3>
+              <ul className="list">
+                {versions.slice(0, 8).map((v) => (
+                  <li key={v.id}><button className="linklike grow ellipsis" onClick={() => open(v.id)}>{v.target || `Version ${v.id}`}</button>
+                    <span className="muted small">{v.created_at.slice(0, 10)}</span></li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Panel>
+        <div className="stack">
+          <ErrorNotice error={error} onRetry={generate} />
+          {!cv ? (
+            <Panel><Empty title="No CV yet">Paste a job advert and generate. Previous versions stay listed on the left.</Empty></Panel>
+          ) : (
+            <Panel title="Your tailored CV" action={
+              <div className="row">
+                <button className="btn btn-outline" onClick={() => exportAs('docx')}>Download Word</button>
+                <button className="btn btn-primary" onClick={() => exportAs('pdf')}>Download PDF</button>
+              </div>}>
+              {cv.summary && <p className="cv-summary">{cv.summary}</p>}
+              {cv.sections?.map((s) => (
+                <article key={s.entry_id} className="cv-section">
+                  <h3>{s.title}</h3>
+                  <p className="muted small">{[s.role, s.organisation].filter(Boolean).join(', ')} {s.start || ''}{s.end ? ` to ${s.end}` : ''}</p>
+                  <ul>{s.bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>
+                </article>
+              ))}
+              {cv.verified_skills?.length > 0 && <p><strong>Skills backed by evidence: </strong>{cv.verified_skills.join(', ')}</p>}
+              {cv.gaps?.length > 0 && <div className="notice notice-warn"><strong>The job asks for skills your vault does not show: </strong>{cv.gaps.join(', ')}</div>}
+              {cv.warnings?.length > 0 && (
+                <div className="notice notice-warn">
+                  <strong>{cv.warnings.length} lines were removed because the evidence did not support them</strong>
+                  <ul>{cv.warnings.map((w, i) => <li key={i}>{w.text} <span className="muted">({w.label})</span></li>)}</ul>
+                </div>
+              )}
+            </Panel>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

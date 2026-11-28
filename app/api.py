@@ -1,38 +1,53 @@
-"""FastAPI backend. User identity comes from the X-User-Id header in this stage
-(Supabase JWT authentication is the Assignment 4 hardening step)."""
+"""FastAPI backend. Users log in with email and password (app/auth.py); every route below needs a token.
+
+Errors always come back as {"error": {code, message, hint, source, ...}} (see app/errors.py).
+"""
 from __future__ import annotations
 
+import datetime as dt
+import logging
+import time
 from typing import Optional
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
-from fastapi.responses import Response
+import httpx
+from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
-from . import embeddings
+from . import embeddings, errors
+from .agent.assistant import Assistant
+from .auth import current_user_id as uid
+from .auth import get_db, router as auth_router
 from .config import settings
-from .db import ApprovalRequest, ArtefactVersion, AuditEvent, Conflict, UsageLog, session
+from .db import ApprovalRequest, ArtefactVersion, AuditEvent, Conflict, LLMCacheEntry, UsageLog, session, utcnow
 from .ingest import pipeline
-from .llm.router import LLMError
+from .llm import get_router
 from .security import delete_tokens, store_token
 from .sync import readme, tools
 from .tailor import export
 from .tailor.writer import generate_cv
 from .vault import service
 
-app = FastAPI(title="Experience Vault", version="0.1")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+app = FastAPI(title="Experience Vault", version="0.2")
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
+                   allow_methods=["*"], allow_headers=["*"], expose_headers=["Retry-After"])
+errors.install_handlers(app)
+app.include_router(auth_router)
 
 
-def get_db():
-    db = session()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-def uid(x_user_id: str = Header(default="demo")) -> str:
-    return x_user_id
+@app.exception_handler(httpx.HTTPError)
+async def _outbound_network(_: Request, exc: httpx.HTTPError):
+    url = str(exc.request.url) if getattr(exc, "_request", None) is not None else ""
+    host = httpx.URL(url).host if url else "external service"
+    src = "github" if "github" in host else host
+    err = errors.from_network(src, url, exc) if isinstance(exc, httpx.RequestError) else \
+        errors.AppError(f"{host} returned an error", code="external_error", status=502, source=src)
+    return JSONResponse(err.to_dict(), status_code=err.status)
 
 
 def entry_dict(e) -> dict:
@@ -42,26 +57,72 @@ def entry_dict(e) -> dict:
             "sources": [{"source_id": v.source_id, "field": v.field, "method": v.method, "span": v.span} for v in e.evidence]}
 
 
+def _not_found(what: str) -> errors.NotFound:
+    return errors.NotFound(f"{what} not found", hint="It may have been deleted, or it belongs to another account.")
+
+
+# --- health ------------------------------------------------------------------------------------------
 @app.get("/health")
 def health():
-    return {"ok": True, "embedder": embeddings.mode(), "llm_primary": settings.llm_primary, "llm_fallback": settings.llm_fallback}
+    """Liveness plus configuration. Makes no calls to model providers."""
+    db_ok, db_msg = True, "ok"
+    try:
+        with session() as db:
+            db.execute(text("SELECT 1"))
+    except Exception as e:
+        db_ok, db_msg = False, f"{type(e).__name__}: {str(e)[:120]}"
+    r = get_router()
+    return {"ok": db_ok, "database": db_msg, "embedder": embeddings.mode(),
+            "llm_primary": settings.llm_primary, "llm_fallback": settings.llm_fallback, **r.status(),
+            "time": utcnow().isoformat() + "Z"}
 
 
+_provider_cache: dict = {"at": 0.0, "data": None}
+
+
+@app.get("/health/providers")
+def health_providers(refresh: bool = False):
+    """Checks each provider's key and model WITHOUT generating text (no quota used). Cached for 60 s."""
+    if not refresh and _provider_cache["data"] and time.time() - _provider_cache["at"] < 60:
+        return _provider_cache["data"]
+    r = get_router()
+    checks = []
+    for i, p in enumerate(r.providers):
+        c = p.check()
+        c["role"] = "primary" if i == 0 else "fallback"
+        open_info = r.breaker.is_open(p.name)
+        if open_info:
+            c["circuit_open"] = open_info
+        checks.append(c)
+    data = {"providers": checks, "any_ok": any(c["ok"] for c in checks), "checked_at": utcnow().isoformat() + "Z"}
+    _provider_cache.update(at=time.time(), data=data)
+    return data
+
+
+# --- import ------------------------------------------------------------------------------------------
 class TextImport(BaseModel):
     name: str = "pasted text"
     text: str
     kind: str = "text"
+    force: bool = False
 
 
 @app.post("/import/file")
-async def import_file(kind: str = Form("cv"), file: UploadFile = File(...), db=Depends(get_db), user: str = Depends(uid)):
+async def import_file(kind: str = Form("cv"), force: bool = Form(False), file: UploadFile = File(...),
+                      db=Depends(get_db), user: str = Depends(uid)):
     data = await file.read()
-    return pipeline.import_file(db, user, file.filename or "upload", data, kind)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise errors.AppError("The file is larger than 10 MB", code="file_too_large", status=413,
+                              hint="Upload a smaller file, or paste the text instead.")
+    return pipeline.import_file(db, user, file.filename or "upload", data, kind, force=force)
 
 
 @app.post("/import/text")
 def import_text(body: TextImport, db=Depends(get_db), user: str = Depends(uid)):
-    return pipeline.import_text(db, user, body.name, body.text, body.kind)
+    if len(body.text.strip()) < 20:
+        raise errors.AppError("The text is too short to extract anything", code="text_too_short", status=422,
+                              hint="Paste at least a full sentence about a project, job or course.")
+    return pipeline.import_text(db, user, body.name, body.text, body.kind, force=body.force)
 
 
 class GHImport(BaseModel):
@@ -71,9 +132,10 @@ class GHImport(BaseModel):
 
 @app.post("/import/github")
 def import_github(body: GHImport, db=Depends(get_db), user: str = Depends(uid)):
-    return pipeline.import_github(db, user, body.username, body.limit)
+    return pipeline.import_github(db, user, body.username.strip(), max(1, min(body.limit, 30)))
 
 
+# --- vault -------------------------------------------------------------------------------------------
 @app.get("/entries")
 def entries(status: Optional[str] = None, db=Depends(get_db), user: str = Depends(uid)):
     return [entry_dict(e) for e in service.list_entries(db, user, status)]
@@ -84,7 +146,7 @@ def patch_entry(entry_id: int, fields: dict, db=Depends(get_db), user: str = Dep
     try:
         return entry_dict(service.update_entry(db, user, entry_id, fields))
     except KeyError:
-        raise HTTPException(404)
+        raise _not_found("Entry")
 
 
 @app.post("/entries/{entry_id}/confirm")
@@ -92,7 +154,7 @@ def confirm(entry_id: int, db=Depends(get_db), user: str = Depends(uid)):
     try:
         return entry_dict(service.confirm_entry(db, user, entry_id))
     except KeyError:
-        raise HTTPException(404)
+        raise _not_found("Entry")
 
 
 class MergeBody(BaseModel):
@@ -106,7 +168,7 @@ def merge(body: MergeBody, db=Depends(get_db), user: str = Depends(uid)):
     try:
         return entry_dict(service.merge(db, user, body.keep_id, body.incoming_id, body.resolutions))
     except KeyError:
-        raise HTTPException(404)
+        raise _not_found("Entry")
 
 
 @app.get("/conflicts")
@@ -116,6 +178,7 @@ def conflicts(db=Depends(get_db), user: str = Depends(uid)):
              "existing": c.value_a, "incoming": c.value_b} for c in rows]
 
 
+# --- CV ----------------------------------------------------------------------------------------------
 class CVRequest(BaseModel):
     job_description: str
     mode: str = "full"
@@ -124,28 +187,64 @@ class CVRequest(BaseModel):
 
 @app.post("/cv/generate")
 def cv_generate(body: CVRequest, db=Depends(get_db), user: str = Depends(uid)):
+    if len(body.job_description.strip()) < 10:
+        raise errors.AppError("The job description is too short", code="jd_too_short", status=422,
+                              hint="Paste the full job advert, including the requirements section.")
     ents = service.list_entries(db, user, "confirmed")
     if not ents:
-        raise HTTPException(400, "the vault has no confirmed entries yet")
-    try:
-        res = generate_cv(db, user, body.job_description, ents, mode=body.mode)
-    except LLMError as e:
-        raise HTTPException(502, f"model unavailable: {e}")
+        raise errors.AppError("Your vault has no confirmed entries yet", code="vault_empty", status=400,
+                              hint="Import a CV or repositories, then confirm entries on the Vault page.")
+    res = generate_cv(db, user, body.job_description, ents, mode=body.mode)  # LLMError -> JSON via handler
     d = res.as_dict()
     d["version_id"] = res.version_id  # type: ignore[attr-defined]
     return d
+
+
+@app.get("/cv/versions")
+def cv_versions(db=Depends(get_db), user: str = Depends(uid)):
+    rows = db.scalars(select(ArtefactVersion).where(ArtefactVersion.user_id == user, ArtefactVersion.kind == "cv")
+                      .order_by(ArtefactVersion.id.desc()).limit(30))
+    return [{"id": v.id, "state": v.state, "created_at": v.created_at.isoformat(),
+             "target": (v.target or "")[:120]} for v in rows]
+
+
+@app.get("/cv/{version_id}")
+def cv_get(version_id: int, db=Depends(get_db), user: str = Depends(uid)):
+    v = db.get(ArtefactVersion, version_id)
+    if not v or v.user_id != user:
+        raise _not_found("CV version")
+    return {"id": v.id, "state": v.state, "content": v.content, "target": v.target}
 
 
 @app.get("/cv/{version_id}/export")
 def cv_export(version_id: int, fmt: str = "pdf", name: str = "Your Name", db=Depends(get_db), user: str = Depends(uid)):
     v = db.get(ArtefactVersion, version_id)
     if not v or v.user_id != user:
-        raise HTTPException(404)
+        raise _not_found("CV version")
     if fmt == "docx":
         return Response(export.to_docx(name, v.content), media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     return Response(export.to_pdf(name, v.content), media_type="application/pdf")
 
 
+# --- assistant (RAG + tool calling) ------------------------------------------------------------------
+class ChatTurn(BaseModel):
+    role: str
+    content: str
+
+
+class ChatBody(BaseModel):
+    message: str
+    history: list[ChatTurn] = []
+
+
+@app.post("/assistant/chat")
+def assistant_chat(body: ChatBody, db=Depends(get_db), user: str = Depends(uid)):
+    if not body.message.strip():
+        raise errors.AppError("Type a question first", code="empty_message", status=422)
+    return Assistant(db, user).run(body.message.strip()[:2000], [t.model_dump() for t in body.history])
+
+
+# --- GitHub sync -------------------------------------------------------------------------------------
 class TokenBody(BaseModel):
     token: str
     note: str = ""
@@ -183,9 +282,9 @@ def decide(rid: int, body: Decision, db=Depends(get_db), user: str = Depends(uid
     try:
         r = readme.decide(db, user, rid, body.approve)
     except KeyError:
-        raise HTTPException(404)
+        raise _not_found("Approval request")
     except PermissionError as e:
-        raise HTTPException(409, str(e))
+        raise errors.AppError(str(e), code="approval_conflict", status=409)
     return {"id": r.id, "status": r.status}
 
 
@@ -194,9 +293,10 @@ def push(rid: int, db=Depends(get_db), user: str = Depends(uid)):
     try:
         out = readme.push_readme(db, user, rid)
     except KeyError:
-        raise HTTPException(404)
+        raise _not_found("Approval request")
     except readme.ApprovalRequired as e:
-        raise HTTPException(403, str(e))
+        raise errors.AppError(str(e), code="approval_required", status=403,
+                              hint="Approve the diff first. Nothing is pushed without your approval.")
     return {"pushed": True, "commit": out.get("commit", {}).get("sha")}
 
 
@@ -206,18 +306,29 @@ class AgentBody(BaseModel):
 
 @app.post("/agent")
 def agent(body: AgentBody, db=Depends(get_db), user: str = Depends(uid)):
-    try:
-        return tools.plan_and_run({"db": db, "user_id": user}, body.request)
-    except LLMError as e:
-        raise HTTPException(502, str(e))
+    return tools.plan_and_run({"db": db, "user_id": user}, body.request)
 
 
+# --- usage, audit, account ---------------------------------------------------------------------------
 @app.get("/usage")
-def usage(db=Depends(get_db)):
+def usage(db=Depends(get_db), user: str = Depends(uid)):
     rows = db.execute(select(UsageLog.task, func.count(), func.avg(UsageLog.latency_s), func.sum(UsageLog.cost_usd),
-                             func.sum(UsageLog.ok.is_(False))).group_by(UsageLog.task)).all()
-    return [{"task": t, "calls": n, "avg_latency_s": round(a or 0, 3), "cost_usd": round(c or 0, 5), "failures": int(f or 0)}
-            for t, n, a, c, f in rows]
+                             func.sum(UsageLog.ok.is_(False)), func.sum(UsageLog.cached.is_(True)))
+                      .where(UsageLog.user_id == user).group_by(UsageLog.task)).all()
+    start = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    live_today = db.scalar(select(func.count()).select_from(UsageLog).where(
+        UsageLog.user_id == user, UsageLog.cached.is_(False), UsageLog.created_at >= start)) or 0
+    week = db.execute(select(func.date(UsageLog.created_at), func.count(), func.sum(UsageLog.cached.is_(True)))
+                      .where(UsageLog.user_id == user,
+                             UsageLog.created_at >= utcnow() - dt.timedelta(days=7))
+                      .group_by(func.date(UsageLog.created_at)).order_by(func.date(UsageLog.created_at))).all()
+    return {
+        "by_task": [{"task": t, "calls": n, "avg_latency_s": round(a or 0, 3), "cost_usd": round(c or 0, 5),
+                     "failures": int(f or 0), "cache_hits": int(h or 0)} for t, n, a, c, f, h in rows],
+        "today": {"live_calls": live_today, "limit": settings.daily_llm_calls_per_user},
+        "daily": [{"date": str(d), "calls": int(n), "cache_hits": int(h or 0)} for d, n, h in week],
+        "cache_entries": db.scalar(select(func.count()).select_from(LLMCacheEntry)) or 0,
+    }
 
 
 @app.get("/audit")

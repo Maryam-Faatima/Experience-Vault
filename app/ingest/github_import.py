@@ -6,10 +6,12 @@ API; the language model is only used to read the README text (description, impac
 from __future__ import annotations
 
 import base64
+import time
 from dataclasses import dataclass, field
 
 import httpx
 
+from .. import errors
 from ..config import settings
 from ..skills import find_skills, norm_skills
 
@@ -39,10 +41,27 @@ class RepoInfo:
 
 
 def _get(client: httpx.Client, path: str, **params):
-    r = client.get(f"{settings.github_api}{path}", params=params, headers=_headers(), timeout=30)
+    url = f"{settings.github_api}{path}"
+    try:
+        r = client.get(url, params=params, headers=_headers(), timeout=30)
+    except httpx.HTTPError as e:
+        err = errors.from_network("github", url, e)
+        raise err from e
     if r.status_code == 404:
         return None
-    r.raise_for_status()
+    if r.status_code in (403, 429) and (r.headers.get("x-ratelimit-remaining") == "0" or r.status_code == 429):
+        reset = int(r.headers.get("x-ratelimit-reset", "0") or 0)
+        wait = max(1, reset - int(time.time())) if reset else None
+        raise errors.AppError(
+            "GitHub API rate limit reached", code="github_rate_limited", status=429, source="github", retry_after=wait,
+            hint=("Without a token GitHub allows 60 requests per hour, and each repository costs about 5. "
+                  "Add GITHUB_TOKEN to .env to raise the limit to 5,000 per hour, or import fewer repositories."))
+    if r.status_code == 401:
+        raise errors.AppError("GitHub rejected the token", code="github_auth_failed", status=502, source="github",
+                              hint="GITHUB_TOKEN in .env is invalid or expired. Create a new fine-grained token.")
+    if r.status_code >= 400:
+        raise errors.AppError(f"GitHub returned HTTP {r.status_code}", code="github_error", status=502,
+                              source="github", hint="Try again later.", details={"body": r.text[:200]})
     return r.json()
 
 
@@ -64,7 +83,10 @@ def dependency_skills(client: httpx.Client, full_name: str, tree: list[str]) -> 
 def fetch_repos(username: str, limit: int = 12) -> list[RepoInfo]:
     out: list[RepoInfo] = []
     with httpx.Client() as c:
-        repos = _get(c, f"/users/{username}/repos", per_page=100, sort="pushed") or []
+        repos = _get(c, f"/users/{username}/repos", per_page=100, sort="pushed")
+        if repos is None:
+            raise errors.NotFound(f"GitHub user '{username}' does not exist", code="github_user_not_found",
+                                  source="github", hint="Check the spelling of the username.")
         for r in [r for r in repos if not r.get("fork")][:limit]:
             full = r["full_name"]
             langs = list((_get(c, f"/repos/{full}/languages") or {}).keys())
