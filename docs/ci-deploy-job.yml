@@ -1,0 +1,29 @@
+# Paste this job at the END of .github/workflows/ci.yml (same indentation: 'deploy:' is two spaces in, under 'jobs:').
+# Then in GitHub: Settings > Secrets and variables > Actions > New repository secret > RENDER_DEPLOY_HOOK_URL
+# (value: Render dashboard > your service > Settings > Deploy Hook). Without the secret the job still passes.
+
+  deploy:
+    # Deploys only from main, only after every check above passed, and only when the deploy hook secret exists.
+    # Render also redeploys from GitHub on its own; the hook makes the step explicit and visible in CI.
+    # Vercel builds the web app from the same push, so it needs no step here.
+    runs-on: ubuntu-latest
+    needs: [backend-tests, frontend-build, docker-build]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - name: Trigger Render deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL is not set; skipping (Render auto-deploys from main)."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL"
+          echo "Deploy requested."
+      - name: Wait for the API and check health
+        run: |
+          for i in $(seq 1 20); do
+            if curl --fail --silent https://experience-vault.onrender.com/health >/dev/null; then echo "API healthy"; exit 0; fi
+            echo "waiting for the API ($i/20)"; sleep 15
+          done
+          echo "API did not become healthy in time" ; exit 1
