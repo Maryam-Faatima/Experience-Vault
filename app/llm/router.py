@@ -52,6 +52,12 @@ def _extract_json(text: str):
         raise
 
 
+def prompt_version(task: str, system: str) -> str:
+    """Version id of a prompt: the task name plus a short hash of its system prompt. Editing a prompt changes the id
+    automatically, so every logged call can be traced to the exact prompt text that produced it."""
+    return f"{task}@{hashlib.sha256(system.encode('utf-8', 'ignore')).hexdigest()[:8]}"
+
+
 def cache_key(task: str, schema: Type[BaseModel], system: str, prompt: str) -> str:
     schema_sig = json.dumps(schema.model_json_schema(), sort_keys=True)
     h = hashlib.sha256()
@@ -78,7 +84,7 @@ class LLMRouter:
         return [p for p in (self.primary, self.fallback) if p is not None]
 
     # bookkeeping ---------------------------------------------------------------------------------
-    def _log(self, task, prov_name, model, latency, cin, cout, ok, fb, cached=False, error_code=None):
+    def _log(self, task, prov_name, model, latency, cin, cout, ok, fb, cached=False, error_code=None, pv=None):
         if not self.log_usage:
             return
         cost = 0.0 if cached else cin / 1e6 * settings.price_in + cout / 1e6 * settings.price_out
@@ -86,7 +92,7 @@ class LLMRouter:
             with session() as db:
                 db.add(UsageLog(user_id=current_user.get(), task=task, provider=prov_name, model=model,
                                 latency_s=latency, tokens_in=cin, tokens_out=cout, cost_usd=cost, ok=ok,
-                                fallback_used=fb, cached=cached, error_code=error_code))
+                                fallback_used=fb, cached=cached, error_code=error_code, prompt_version=pv))
                 db.commit()
         except Exception:  # never let usage logging (e.g. a busy SQLite file) break the actual request
             pass
@@ -127,7 +133,7 @@ class LLMRouter:
             pass
 
     # one provider ----------------------------------------------------------------------------------
-    def _call(self, prov: Provider, task: str, system: str, prompt: str, fb: bool):
+    def _call(self, prov: Provider, task: str, system: str, prompt: str, fb: bool, pv=None):
         """One HTTP call with a single back-off retry for transient failures."""
         for attempt in range(2):
             self.limiter.acquire(prov.name, getattr(prov, "key_count", 1))
@@ -136,7 +142,7 @@ class LLMRouter:
                 c = prov.complete(system, prompt, json_mode=True)
                 return c, time.time() - t0
             except ProviderError as e:
-                self._log(task, prov.name, prov.model, time.time() - t0, 0, 0, False, fb, error_code=e.code)
+                self._log(task, prov.name, prov.model, time.time() - t0, 0, 0, False, fb, error_code=e.code, pv=pv)
                 wait = e.retry_after if e.retry_after else self.backoff_s * (attempt + 1)
                 if attempt == 0 and e.retryable and wait <= 20:
                     time.sleep(wait)
@@ -144,18 +150,19 @@ class LLMRouter:
                 raise
 
     def _try(self, prov: Provider, task: str, system: str, prompt: str, schema: Type[T], fb: bool) -> T:
+        pv = prompt_version(task, system)
         cur_prompt = prompt
         err = ""
         for attempt in range(2):  # original + one repair attempt with the validation error
-            c, latency = self._call(prov, task, system, cur_prompt, fb)
+            c, latency = self._call(prov, task, system, cur_prompt, fb, pv)
             try:
                 obj = schema.model_validate(_extract_json(c.text))
-                self._log(task, prov.name, prov.model, latency, c.tokens_in, c.tokens_out, True, fb)
+                self._log(task, prov.name, prov.model, latency, c.tokens_in, c.tokens_out, True, fb, pv=pv)
                 return obj
             except (json.JSONDecodeError, ValidationError) as e:
                 err = str(e)[:600]
                 self._log(task, prov.name, prov.model, latency, c.tokens_in, c.tokens_out, False, fb,
-                          error_code="provider_bad_output")
+                          error_code="provider_bad_output", pv=pv)
                 cur_prompt = (f"{prompt}\n\nYour previous answer was invalid: {err}\n"
                               f"Return only valid JSON matching the requested schema.")
         raise ProviderError(f"{prov.name} returned output that does not match the expected format, twice",
@@ -170,7 +177,7 @@ class LLMRouter:
         key = cache_key(task, schema, system, prompt)
         hit = self._cache_get(key, schema)
         if hit is not None:
-            self._log(task, "cache", "-", 0.0, 0, 0, True, False, cached=True)
+            self._log(task, "cache", "-", 0.0, 0, 0, True, False, cached=True, pv=prompt_version(task, system))
             return hit
 
         try:

@@ -14,10 +14,11 @@ export default function Overview() {
   const load = useCallback(async () => {
     setError(null)
     try {
-      const [entries, conflicts, versions, profile] = await Promise.all([
+      const [entries, conflicts, versions, profile, stale] = await Promise.all([
         api.get('/entries'), api.get('/conflicts'), api.get('/cv/versions'), api.get('/profile').catch(() => ({})),
+        api.get('/stale').catch(() => []),
       ])
-      setData({ entries, conflicts, versions, profile })
+      setData({ entries, conflicts, versions, profile, stale })
     } catch (e) {
       setError(e)
     }
@@ -76,6 +77,17 @@ export default function Overview() {
           )
         })}
       </ol>
+      {(data.stale || []).length > 0 && (
+        <div className="notice notice-warn">
+          <strong>Some of your CVs may be out of date.</strong>
+          <ul>
+            {data.stale.slice(0, 3).map((s) => (
+              <li key={s.version_id}>CV for "{s.job}": {s.summary}{s.new_entries[0] ? ` ${s.new_entries[0].suggestion}` : ''}</li>
+            ))}
+          </ul>
+          <Link to="/tailor">Create an updated CV</Link>
+        </div>
+      )}
       {needsDetails && (
         <div className="notice notice-warn">
           Your CV has no contact details yet. <Link to="/profile">Add your phone, city and links</Link> so they print at the top.

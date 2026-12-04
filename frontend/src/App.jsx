@@ -10,6 +10,7 @@ import Vault from './pages/Vault.jsx'
 import TailorCV from './pages/TailorCV.jsx'
 import Assistant from './pages/Assistant.jsx'
 import GithubSync from './pages/GithubSync.jsx'
+import Publish from './pages/Publish.jsx'
 import Usage from './pages/Usage.jsx'
 import Profile from './pages/Profile.jsx'
 import VaultSummary from './pages/VaultSummary.jsx'
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="tailor" element={<TailorCV />} />
         <Route path="assistant" element={<Assistant />} />
         <Route path="github" element={<GithubSync />} />
+        <Route path="publish" element={<Publish />} />
         <Route path="usage" element={<Usage />} />
         <Route path="overview" element={<VaultSummary />} />
         <Route path="profile" element={<Profile />} />
