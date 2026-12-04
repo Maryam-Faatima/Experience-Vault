@@ -12,7 +12,7 @@ def test_kappa_known_values():
     b = [1] * 20 + [0] * 5 + [1] * 10 + [0] * 15
     assert ag.cohen_kappa(a, b, [0, 1]) == 0.4
     assert ag.cohen_kappa([1, 5], [1, 5], [1, 2, 3, 4, 5], "quadratic") == 1.0
-    assert ag.cohen_kappa([1, 5, 3], [2, 4, 3], [1, 2, 3, 4, 5], "quadratic") > 0.8  # near misses cost little
+    assert ag.cohen_kappa([1, 5, 3], [2, 4, 3], [1, 2, 3, 4, 5], "quadratic") >= 0.79  # near misses cost little (0.8 up to float rounding)
 
 
 def test_end_to_end(tmp_path, monkeypatch):
