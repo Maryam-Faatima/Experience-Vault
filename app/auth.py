@@ -150,6 +150,10 @@ def me(user: str = Depends(current_user_id), db=Depends(get_db)):
 
 @router.delete("/account")
 def delete_account(user: str = Depends(current_user_id), db=Depends(get_db)):
+    from .security import delete_tokens
+    from .vault import service
+    service.delete_all_data(db, user)  # CVs, drafts, usage and audit rows too, not just the account row
+    delete_tokens(db, user)
     u = db.get(User, user)
     if u:
         db.delete(u)

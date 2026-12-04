@@ -26,10 +26,10 @@ from .db import (ApprovalRequest, ArtefactVersion, AuditEvent, Conflict, LLMCach
 from .ingest import pipeline
 from .llm import get_router
 from .security import delete_tokens, store_token
-from .sync import readme, tools
+from .sync import devto, platforms, readme, tools
 from .tailor import export
 from .tailor.writer import generate_cv
-from .vault import service
+from .vault import service, stale
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -341,14 +341,64 @@ def decide(rid: int, body: Decision, db=Depends(get_db), user: str = Depends(uid
 
 @app.post("/approvals/{rid}/push")
 def push(rid: int, db=Depends(get_db), user: str = Depends(uid)):
+    req = db.get(ApprovalRequest, rid)
     try:
+        if req and req.user_id == user and req.action == devto.ACTION:
+            out = devto.publish_draft(db, user, rid)
+            return {"pushed": True, "draft": out}
         out = readme.push_readme(db, user, rid)
     except KeyError:
         raise _not_found("Approval request")
     except readme.ApprovalRequired as e:
         raise errors.AppError(str(e), code="approval_required", status=403,
-                              hint="Approve the diff first. Nothing is pushed without your approval.")
+                              hint="Approve the change first. Nothing is sent anywhere without your approval.")
     return {"pushed": True, "commit": out.get("commit", {}).get("sha")}
+
+
+# --- other platforms: LinkedIn / Rozee.pk text (suggest only), dev.to drafts (approval gate), stale CVs ----
+class PlatformBody(BaseModel):
+    current_text: str = ""
+
+
+@app.post("/platforms/{platform}/suggest")
+def platform_suggest(platform: str, body: PlatformBody, db=Depends(get_db), user: str = Depends(uid)):
+    ents = service.list_entries(db, user, "confirmed")
+    if not ents:
+        raise errors.AppError("Your vault has no confirmed entries yet", code="vault_empty", status=400,
+                              hint="Import a CV or repositories, then confirm entries on the Vault page.")
+    try:
+        return platforms.suggest(db, user, platform, ents, body.current_text[:6000])
+    except platforms.PlatformError as e:
+        raise errors.AppError(str(e), code="unknown_platform", status=404, hint="Use linkedin or rozee.")
+
+
+class DevtoPropose(BaseModel):
+    entry_id: int
+
+
+@app.post("/devto/token")
+def devto_token(body: TokenBody, db=Depends(get_db), user: str = Depends(uid)):
+    store_token(db, user, "devto", body.token, body.note)
+    return {"stored": True}
+
+
+@app.post("/devto/propose")
+def devto_propose(body: DevtoPropose, db=Depends(get_db), user: str = Depends(uid)):
+    from .db import Entry
+    e = db.get(Entry, body.entry_id)
+    if not e or e.user_id != user:
+        raise _not_found("Entry")
+    try:
+        req = devto.propose_draft(db, user, e)
+    except KeyError:
+        raise errors.AppError("Only confirmed entries can be turned into an article", code="entry_not_confirmed",
+                              status=409, hint="Confirm the entry on the Vault page first.")
+    return {"id": req.id, "diff": req.diff, "status": req.status, "dropped": getattr(req, "dropped", [])}
+
+
+@app.get("/stale")
+def stale_cvs(db=Depends(get_db), user: str = Depends(uid)):
+    return stale.stale_report(db, user)
 
 
 class AgentBody(BaseModel):

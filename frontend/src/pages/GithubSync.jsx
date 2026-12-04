@@ -12,7 +12,7 @@ export default function GithubSync() {
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState('')
 
-  const load = useCallback(() => api.get('/approvals').then(setItems).catch(setError), [])
+  const load = useCallback(() => api.get('/approvals').then((a) => setItems(a.filter((r) => r.action === 'push_readme'))).catch(setError), [])
   useEffect(() => { load() }, [load])
   const act = async (fn, note = '') => {
     setBusy(true)

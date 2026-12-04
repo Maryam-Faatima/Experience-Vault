@@ -5,7 +5,8 @@ from typing import Optional
 
 from sqlalchemy import select, delete
 
-from ..db import AuditEvent, Conflict, Entry, EvidenceLink, Source, audit
+from ..db import (ApprovalRequest, ArtefactVersion, AuditEvent, Conflict, Entry, EvidenceLink, Source, UsageLog,
+                  audit)
 from ..embeddings import embed
 from ..ingest.extract import missing_fields
 from ..ingest.parse import sha256
@@ -160,7 +161,9 @@ def delete_all_data(db, user_id: str):
     ids = [e.id for e in list_entries(db, user_id)]
     if ids:
         db.execute(delete(EvidenceLink).where(EvidenceLink.entry_id.in_(ids)))
-    for model in (Conflict, Entry, Source):
+    # Everything the product stores about the user: vault, generated CVs and platform texts, approval drafts (they hold
+    # diffs and article text), model-call rows and the audit log. Only one audit line remains, saying that it happened.
+    for model in (Conflict, Entry, Source, ArtefactVersion, ApprovalRequest, UsageLog, AuditEvent):
         db.execute(delete(model).where(model.user_id == user_id))
     audit(db, user_id, "user", "all_data_deleted")
     db.commit()

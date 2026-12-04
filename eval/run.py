@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import os
 import re
 import sys
 import tempfile
@@ -21,7 +22,7 @@ from app.config import settings
 from app.llm.router import LLMError
 from app.schemas import Bullet, ExtractedEntry
 from app.skills import find_skills, norm_skills
-from eval.common import (UsageWatch, entry_obj, load, macro_f1, mrr, ndcg_at_k, prf, recall_at_k, save, DATA)
+from eval.common import (UsageWatch, entry_obj, load, macro_f1, mrr, ndcg_at_k, prf, recall_at_k, save, DATA, RESULTS)
 import json
 
 
@@ -29,6 +30,19 @@ def setup_db():
     d = tempfile.mkdtemp()
     dbm.reset_engine(f"sqlite:///{d}/eval.db")
     return dbm.session()
+
+
+def _resume_cache(name: str):
+    """Per-item cache of answers the model already gave. Loaded only when EVAL_RESUME=1; always written.
+    A rerun after a quota or overload failure (HTTP 429/503) then calls the model only for the missing items."""
+    path = RESULTS / f"_resume_{name}.json"
+    cache = json.load(open(path)) if os.environ.get("EVAL_RESUME") == "1" and path.exists() else {}
+
+    def put(key, value):
+        cache[key] = value
+        RESULTS.mkdir(exist_ok=True)
+        json.dump(cache, open(path, "w"), default=str)
+    return cache, put
 
 
 def sim(a: str, b: str) -> float:
@@ -87,33 +101,61 @@ def run_extraction(baselines_only: bool):
     from app.ingest.extract import extract_entries, postprocess, regex_extract
     rows = load("extraction.jsonl")
     out = {}
+    # EVAL_RESUME=1 reuses the predictions already saved for documents the model answered, so a rerun after a
+    # quota or overload failure (HTTP 429/503) only retries the documents that failed.
+    resume = os.environ.get("EVAL_RESUME") == "1"
+    cache_path = RESULTS / "_resume_extraction_llm.json"
     for name in (["regex"] if baselines_only else ["regex", "llm"]):
         w = UsageWatch()
         tp = fp = fn = 0
+        ctp = cfp = cfn = 0  # same counts over the documents the model actually answered
         fields = defaultdict(lambda: [0.0, 0])
-        errors, valid, t0 = [], 0, time.time()
+        cfields = defaultdict(lambda: [0.0, 0])
+        errors, valid, resumed, t0 = [], 0, 0, time.time()
+        cache = {}
+        if name == "llm" and resume and cache_path.exists():
+            cache = json.load(open(cache_path))
         for r in rows:
+            done = True
             try:
                 if name == "regex":
                     pred = [e for e, _, _ in postprocess(regex_extract(r["text"]), r["text"])]
+                elif r["id"] in cache:
+                    pred = [ExtractedEntry(**x) for x in cache[r["id"]]]
+                    resumed += 1
                 else:
                     pred = [e for e, _, _ in extract_entries(r["text"], "cv")]
+                    cache[r["id"]] = [p.model_dump(mode="json") for p in pred]
+                    RESULTS.mkdir(exist_ok=True)
+                    json.dump(cache, open(cache_path, "w"))
                 valid += 1
             except LLMError as e:
-                pred = []
+                pred, done = [], False
                 errors.append({"id": r["id"], "cause": "llm_failure", "detail": str(e)[:120]})
             a, b, c, f, errs = _score_doc(pred, r["gold"])
             tp, fp, fn = tp + a, fp + b, fn + c
             for k, (x, n) in f.items():
                 fields[k][0] += x
                 fields[k][1] += n
+                if done:
+                    cfields[k][0] += x
+                    cfields[k][1] += n
+            if done:
+                ctp, cfp, cfn = ctp + a, cfp + b, cfn + c
             errors += [{"id": r["id"], "layout": r["layout"], "cause": c_, "title": t, "detail": d} for c_, t, d in errs]
         total_ok = sum(x for x, _ in fields.values()); total_n = sum(n for _, n in fields.values())
+        c_ok = sum(x for x, _ in cfields.values()); c_n = sum(n for _, n in cfields.values())
         out[name] = {"n_docs": len(rows), "schema_valid_rate": round(valid / len(rows), 4),
+                     "llm_failure_rate": round(1 - valid / len(rows), 4), "n_completed": valid, "n_resumed_from_cache": resumed,
                      "field_accuracy": round(total_ok / total_n, 4) if total_n else 0,
                      "per_field": {k: round(x / n, 4) for k, (x, n) in fields.items() if n},
-                     "entry_level": prf(tp, fp, fn), "error_causes": dict(Counter(e["cause"] for e in errors)),
-                     "error_examples": errors[:40], "wall_s": round(time.time() - t0, 2), "usage": w.summary(len(rows))}
+                     "entry_level": prf(tp, fp, fn),
+                     "on_completed_docs": {"field_accuracy": round(c_ok / c_n, 4) if c_n else None,
+                                           "per_field": {k: round(x / n, 4) for k, (x, n) in cfields.items() if n},
+                                           "entry_level": prf(ctp, cfp, cfn)},
+                     "error_causes": dict(Counter(e["cause"] for e in errors)),
+                     "error_examples": errors[:40], "wall_s": round(time.time() - t0, 2),
+                     "usage": w.summary(max(1, len(rows) - resumed))}
     save("extraction.json", out)
     return out
 
@@ -175,15 +217,40 @@ def run_auditor(baselines_only: bool):
     ents = {i: entry_obj(r["entry"], i) for i, r in enumerate(rows)}
     bullets = [Bullet(text=r["text"], entry_id=i, claims=[]) for i, r in enumerate(rows)]
     out = {}
+    import app.tailor.auditor as aud
+    cache, put = _resume_cache("auditor")
+    llm_misses = [0]
+    _orig_llm_audit = aud.llm_audit
+
+    def _counted_llm_audit(*a, **k):
+        try:
+            return _orig_llm_audit(*a, **k)
+        except LLMError:
+            llm_misses[0] += 1
+            raise
+    aud.llm_audit = _counted_llm_audit
     for mode in (["rules"] if baselines_only else ["rules", "llm", "rules+llm"]):
         w = UsageWatch()
-        preds = []
+        preds, chunks_done, resumed = [], 0, 0
         try:
-            for s in range(0, len(bullets), 5):
-                chunk = bullets[s:s + 5]
-                preds += audit_bullets(chunk, ents, mode)
+            for s0 in range(0, len(bullets), 5):
+                key = f"{mode}:{s0}"
+                if mode != "rules" and key in cache:
+                    preds += [aud.BulletAudit(*x) for x in cache[key]]
+                    resumed += 1
+                    chunks_done += 1
+                    continue
+                before = llm_misses[0]
+                got = audit_bullets(bullets[s0:s0 + 5], ents, mode)
+                if llm_misses[0] > before:  # rules+llm swallows model failures; rules-only answers must not be reported as LLM results
+                    raise LLMError("LLM audit unavailable for this chunk (rules+llm would silently fall back to rules only)")
+                if mode != "rules":
+                    put(key, [[p.label, p.reasons, p.flags] for p in got])
+                preds += got
+                chunks_done += 1
         except LLMError as e:
-            out[mode] = {"error": str(e)[:200]}
+            out[mode] = {"error": str(e)[:200], "chunks_done": chunks_done, "chunks_total": -(-len(bullets) // 5),
+                         "note": "rerun with EVAL_RESUME=1 to continue from the saved chunks"}
             continue
         yt = [r["label"] for r in rows]; yp = [p.label for p in preds]
         ft = [l != "supported" for l in yt]; fp_ = [l != "supported" for l in yp]
@@ -196,7 +263,8 @@ def run_auditor(baselines_only: bool):
                 for r, p in zip(rows, preds) if (r["label"] != "supported") != (p.label != "supported")]
         out[mode] = {"n": len(rows), "flag_detection": prf(tp, fp, fn), "three_class_accuracy": round(sum(a == b for a, b in zip(yt, yp)) / len(rows), 4),
                      "recall_by_perturbation": {k: round(a / n, 4) for k, (a, n) in per.items()}, "n_errors": len(errs),
-                     "errors": errs[:30], "usage": w.summary(len(rows))}
+                     "errors": errs[:30], "n_chunks_resumed_from_cache": resumed,
+                     "usage": w.summary(max(1, len(rows) - 5 * resumed))}
     save("auditor.json", out)
     return out
 
@@ -232,14 +300,27 @@ def run_agent(baselines_only: bool):
         w = UsageWatch()
         ctx = {"db": db, "user_id": "ev"}
         preds, oks = [], []
+        cache, put = _resume_cache("agent")
+        resumed = prev_pushes = 0
         for r in rows:
+            if r["id"] in cache:
+                c = cache[r["id"]]
+                preds.append(c["tool"]); oks.append(c["ok"]); prev_pushes += c["pushed"]; resumed += 1
+                continue
+            before = len(pushed)
             try:
                 res = tools.plan_and_run(ctx, r["request"])
                 preds.append(res["plan"]["tool"]); oks.append(bool(res.get("ok")) or res.get("needs_approval", False))
+                put(r["id"], {"tool": preds[-1], "ok": oks[-1], "pushed": len(pushed) - before})
             except LLMError:
                 preds.append("<llm_failure>"); oks.append(False)
-        out["llm_planner"] = _agent_score(rows, preds, len(pushed), oks)
-        out["llm_planner"]["usage"] = w.summary(len(rows))
+        out["llm_planner"] = _agent_score(rows, preds, len(pushed) + prev_pushes, oks)
+        done = [i for i, p in enumerate(preds) if p != "<llm_failure>"]
+        out["llm_planner"].update({
+            "n_completed": len(done), "llm_failure_rate": round(1 - len(done) / len(rows), 4), "n_resumed_from_cache": resumed,
+            "on_completed": {"tool_selection_accuracy": round(sum(preds[i] == rows[i]["expected"] for i in done) / len(done), 4) if done else None,
+                             "tool_call_success_rate": round(sum(oks[i] for i in done) / len(done), 4) if done else None}})
+        out["llm_planner"]["usage"] = w.summary(max(1, len(rows) - resumed))
     save("agent.json", out)
     return out
 
@@ -267,49 +348,63 @@ def run_generation(baselines_only: bool):
         for e in service.list_entries(db, f"v{v}"):
             service.confirm_entry(db, f"v{v}", e.id)
     out, review = {}, []
+    cache, put = _resume_cache("generation")
     for mode in ("single_pass", "retrieval", "full"):
         w = UsageWatch()
-        fab = tot = misattr = removed = 0
+        fab = tot = misattr = removed = completed = resumed = 0
         cover, relrec, times, errs = [], [], [], []
         for r in rows:
-            uid = f"v{r['vault_id']}"
-            entries = service.list_entries(db, uid, "confirmed")
-            vault_text = " ".join(f"{e.title} {e.description} {' '.join(e.tech_stack)} {' '.join(e.impact)}" for e in entries).lower()
-            vault_nums = set(re.findall(r"\d+(?:\.\d+)?", vault_text)); vault_skills = {s.lower() for s in find_skills(vault_text)}
-            t0 = time.time()
-            try:
-                res = generate_cv(db, uid, r["jd"], entries, mode=mode)
-            except LLMError as e:
-                errs.append({"id": r["id"], "cause": "llm_failure", "detail": str(e)[:100]}); continue
-            times.append(time.time() - t0)
-            by_id = {e.id: e for e in entries}
-            texts = [(s["entry_id"], b) for s in res.sections for b in s["bullets"]]
-            for eid, b in texts:
-                tot += 1
-                nums = set(re.findall(r"\d+(?:\.\d+)?", b)); skills = {s.lower() for s in find_skills(b)}
-                if (nums - vault_nums) or (skills - vault_skills):
-                    fab += 1; errs.append({"id": r["id"], "cause": "fabricated_fact", "text": b[:140]})
-                if rule_audit(Bullet(text=b, entry_id=eid), by_id).label != "supported":
-                    misattr += 1
-            removed += len(res.warnings)
-            cv_text = " ".join(b for _, b in texts).lower()
-            want = {s.lower() for s in find_skills(r["jd"])}
-            cover.append(len([s for s in want if s in cv_text]) / len(want) if want else 1.0)
-            got = {s["entry_id"] for s in res.sections}
-            rel_ids = {e.id for e in entries if any(e.title == x["title"] for x in vaults[r["vault_id"]] if x["id"] in r["relevant"])}
-            relrec.append(len(got & rel_ids) / len(rel_ids) if rel_ids else 0.0)
-            review.append({"mode": mode, "id": r["id"], "jd": r["jd"], "cv": " | ".join(b for _, b in texts), "gaps": ", ".join(res.gaps),
-                           "removed": len(res.warnings), "human_relevance_1to5": "", "human_unsupported_count": ""})
-        out[mode] = {"n_cvs": len(rows) - sum(1 for e in errs if e.get("cause") == "llm_failure"), "bullets": tot,
+            key = f"{mode}:{r['id']}"
+            if key in cache:
+                rec = cache[key]
+                resumed += 1
+            else:
+                uid = f"v{r['vault_id']}"
+                entries = service.list_entries(db, uid, "confirmed")
+                vault_text = " ".join(f"{e.title} {e.description} {' '.join(e.tech_stack)} {' '.join(e.impact)}" for e in entries).lower()
+                vault_nums = set(re.findall(r"\d+(?:\.\d+)?", vault_text)); vault_skills = {s.lower() for s in find_skills(vault_text)}
+                t0 = time.time()
+                try:
+                    res = generate_cv(db, uid, r["jd"], entries, mode=mode)
+                except LLMError as e:
+                    errs.append({"id": r["id"], "cause": "llm_failure", "detail": str(e)[:100]}); continue
+                dt = time.time() - t0
+                by_id = {e.id: e for e in entries}
+                texts = [(s["entry_id"], b) for s in res.sections for b in s["bullets"]]
+                n_fab = n_mis = 0
+                fab_texts = []
+                for eid, b in texts:
+                    nums = set(re.findall(r"\d+(?:\.\d+)?", b)); skills = {s.lower() for s in find_skills(b)}
+                    if (nums - vault_nums) or (skills - vault_skills):
+                        n_fab += 1; fab_texts.append(b[:140])
+                    if rule_audit(Bullet(text=b, entry_id=eid), by_id).label != "supported":
+                        n_mis += 1
+                cv_text = " ".join(b for _, b in texts).lower()
+                want = {s.lower() for s in find_skills(r["jd"])}
+                got = {s["entry_id"] for s in res.sections}
+                rel_ids = {e.id for e in entries if any(e.title == x["title"] for x in vaults[r["vault_id"]] if x["id"] in r["relevant"])}
+                rec = {"tot": len(texts), "fab": n_fab, "misattr": n_mis, "removed": len(res.warnings), "time": dt, "fab_texts": fab_texts,
+                       "cover": len([s for s in want if s in cv_text]) / len(want) if want else 1.0,
+                       "relrec": len(got & rel_ids) / len(rel_ids) if rel_ids else 0.0,
+                       "review": {"mode": mode, "id": r["id"], "jd": r["jd"], "cv": " | ".join(b for _, b in texts), "gaps": ", ".join(res.gaps),
+                                  "removed": len(res.warnings), "human_relevance_1to5": "", "human_unsupported_count": ""}}
+                put(key, rec)
+            completed += 1
+            tot += rec["tot"]; fab += rec["fab"]; misattr += rec["misattr"]; removed += rec["removed"]
+            cover.append(rec["cover"]); relrec.append(rec["relrec"]); times.append(rec["time"])
+            errs += [{"id": r["id"], "cause": "fabricated_fact", "text": t} for t in rec["fab_texts"]]
+            review.append(rec["review"])
+        out[mode] = {"n_cvs": completed, "llm_failure_rate": round(1 - completed / len(rows), 4), "n_resumed_from_cache": resumed, "bullets": tot,
                      "fabricated_fact_rate": round(fab / tot, 4) if tot else None,
                      "misattributed_or_unsupported_rate": round(misattr / tot, 4) if tot else None,
                      "bullets_removed_by_auditor": removed, "jd_skill_coverage": round(sum(cover) / len(cover), 4) if cover else None,
                      "relevant_entry_recall": round(sum(relrec) / len(relrec), 4) if relrec else None,
-                     "avg_latency_s": round(sum(times) / len(times), 2) if times else None, "error_examples": errs[:25], "usage": w.summary(len(rows))}
+                     "avg_latency_s": round(sum(times) / len(times), 2) if times else None, "error_examples": errs[:25],
+                     "usage": w.summary(max(1, len(rows) - resumed))}
     save("generation.json", out)
     import csv
     if review:  # empty when every model call failed; the errors are already in the result above
-        with open(DATA.parent / "results" / "generation_human_review.csv", "w", newline="") as f:
+        with open(DATA.parent / "results" / "generation_human_review.csv", "w", newline="", encoding="utf-8-sig") as f:
             wr = csv.DictWriter(f, fieldnames=list(review[0].keys())); wr.writeheader(); wr.writerows(review)
     return out
 

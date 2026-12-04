@@ -131,6 +131,7 @@ class UsageLog(Base):
     fallback_used: Mapped[bool] = mapped_column(Boolean, default=False)
     cached: Mapped[bool] = mapped_column(Boolean, default=False)
     error_code: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    prompt_version: Mapped[Optional[str]] = mapped_column(String(48), index=True, nullable=True)  # "task@<hash of system prompt>"
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=utcnow)
 
 

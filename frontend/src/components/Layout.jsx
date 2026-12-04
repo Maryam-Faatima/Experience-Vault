@@ -8,6 +8,7 @@ const STEPS = [
   ['/vault', 'Review', '2'],
   ['/tailor', 'Create a CV', '3'],
   ['/github', 'GitHub profile', '4'],
+  ['/publish', 'Other platforms', '5'],
 ]
 const MORE = [
   ['/overview', 'Your vault'],
