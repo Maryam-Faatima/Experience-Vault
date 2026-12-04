@@ -39,7 +39,8 @@ def check_impact(impact: list[str], source: str) -> tuple[list[str], list[str]]:
     src = source.replace(",", "")
     for imp in impact:
         nums = [n.replace(",", "") for n in _numbers(imp)]
-        if all(n in src for n in nums):
+        # whole numbers only: "2" must not be accepted because the source contains "2023"
+        if all(re.search(r"(?<![\d.])" + re.escape(n) + r"(?!\d|\.\d)", src) for n in nums):
             kept.append(imp)
         else:
             rejected.append(imp)

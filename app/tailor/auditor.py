@@ -34,6 +34,15 @@ def evidence_text(e) -> str:
                      " ".join(e.impact or []), e.start or "", e.end or ""])
 
 
+def leadership_text(e) -> str:
+    """Where leadership may legitimately be evidenced: the role, the description, the results, and (for jobs) the title.
+    Not the title of a project: "Task Manager App" is a product name, not a management role."""
+    parts = [e.role or "", e.description or "", " ".join(e.impact or [])]
+    if e.kind == "work":
+        parts.append(e.title or "")
+    return " ".join(parts)
+
+
 def _nums(s: str) -> list[str]:
     return [n.replace(",", "") for n in re.findall(r"\d+(?:[.,]\d+)?", s)]
 
@@ -49,12 +58,13 @@ def rule_audit(b: Bullet, entries_by_id: dict) -> BulletAudit:
         return BulletAudit("unsupported", [f"cites unknown record(s) {bad}"], ["id"])
     cited = [entries_by_id[i] for i in ids]
     ev = " ".join(evidence_text(e) for e in cited)
+    lead_ev = " ".join(leadership_text(e) for e in cited)
     ev_low, ev_nums = ev.lower().replace(",", ""), set(_nums(ev))
     ev_skills = {s.lower() for e in cited for s in (e.tech_stack or [])} | {s.lower() for s in find_skills(ev)}
     label, reasons, flags = "supported", [], []
 
     for n in _nums(b.text):
-        if n not in ev_nums and n not in ev_low:
+        if n not in ev_nums:  # whole numbers only: "2" must not be accepted because "2023" contains it
             label = _worse(label, "unsupported"); reasons.append(f"number {n} not in evidence"); flags.append("number")
     for s in find_skills(b.text):
         if s.lower() not in ev_skills and s.lower() not in ev_low:
@@ -68,7 +78,7 @@ def rule_audit(b: Bullet, entries_by_id: dict) -> BulletAudit:
         if y not in ev:
             label = _worse(label, "unsupported"); reasons.append(f"year {y} not in evidence"); flags.append("year")
     first = re.findall(r"[A-Za-z]+", b.text.lower())[:1]
-    if first and first[0] in STRONG and not LEADERSHIP_EVIDENCE.search(ev):
+    if first and first[0] in STRONG and not LEADERSHIP_EVIDENCE.search(lead_ev):
         label = _worse(label, "exaggerated"); reasons.append(f"verb '{first[0]}' implies leadership not in evidence"); flags.append("verb")
     return BulletAudit(label, reasons, sorted(set(flags)))
 

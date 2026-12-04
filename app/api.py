@@ -432,6 +432,34 @@ def usage(db=Depends(get_db), user: str = Depends(uid)):
     }
 
 
+def _pct(vals: list, q: float):
+    if not vals:
+        return None
+    v = sorted(vals)
+    return round(v[min(len(v) - 1, int(round(q * (len(v) - 1))))], 3)
+
+
+@app.get("/observability")
+def observability(limit: int = 1000, db=Depends(get_db), user: str = Depends(uid)):
+    """AI observability for the signed-in user: per prompt version latency (p50/p95), failure rate, fallback rate, cost."""
+    rows = db.scalars(select(UsageLog).where(UsageLog.user_id == user, UsageLog.cached.is_(False))
+                      .order_by(UsageLog.id.desc()).limit(min(limit, 5000))).all()
+    groups: dict = {}
+    for r in rows:
+        groups.setdefault(r.prompt_version or f"{r.task}@unversioned", []).append(r)
+
+    def summarise(rs):
+        lat = [r.latency_s for r in rs if r.ok]
+        return {"calls": len(rs), "failure_rate": round(sum(not r.ok for r in rs) / len(rs), 4),
+                "fallback_rate": round(sum(bool(r.fallback_used) for r in rs) / len(rs), 4),
+                "p50_latency_s": _pct(lat, 0.5), "p95_latency_s": _pct(lat, 0.95),
+                "cost_usd": round(sum(r.cost_usd or 0 for r in rs), 5),
+                "tokens_in": sum(r.tokens_in or 0 for r in rs), "tokens_out": sum(r.tokens_out or 0 for r in rs),
+                "errors": sorted({r.error_code for r in rs if r.error_code})}
+    return {"overall": summarise(rows) if rows else None,
+            "by_prompt_version": {k: summarise(v) for k, v in sorted(groups.items())}}
+
+
 @app.get("/audit")
 def audit_log(limit: int = 100, db=Depends(get_db), user: str = Depends(uid)):
     rows = db.scalars(select(AuditEvent).where(AuditEvent.user_id == user).order_by(AuditEvent.id.desc()).limit(limit))
