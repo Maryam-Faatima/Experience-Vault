@@ -340,6 +340,10 @@ def run_generation(baselines_only: bool):
     from app.tailor.writer import generate_cv
     from app.vault import service
     rows = load("retrieval.jsonl")
+    # Each CV costs 1 call (single_pass, retrieval) to ~5 calls (full, with audit rounds), so the free-tier quota cannot cover
+    # 3 arms x every query. EVAL_GEN_N=25 evaluates the same first 25 queries in all three arms (state it in the report).
+    if os.environ.get("EVAL_GEN_N"):
+        rows = rows[:int(os.environ["EVAL_GEN_N"])]
     vaults = json.load(open(DATA / "vaults.json"))
     db = setup_db()
     for v, ents in enumerate(vaults):
@@ -349,20 +353,45 @@ def run_generation(baselines_only: bool):
             service.confirm_entry(db, f"v{v}", e.id)
     out, review = {}, []
     cache, put = _resume_cache("generation")
+
+    def _numset(t):  # "1,200" and "1200" are the same number; every date digit of the vault counts as known
+        return set(re.findall(r"\d+(?:\.\d+)?", t.replace(",", "")))
+
+    def _inflated(texts, entries):
+        """Bullets that open with a leadership verb (led, managed, ...) when nothing in the whole vault shows a leadership role."""
+        from app.tailor.auditor import LEADERSHIP_EVIDENCE, STRONG, leadership_text
+        if LEADERSHIP_EVIDENCE.search(" ".join(leadership_text(e) for e in entries)):
+            return 0
+        return sum(1 for b in texts if (re.findall(r"[A-Za-z]+", b.lower())[:1] or [""])[0] in STRONG)
+
+    def _fab(texts, vault_nums, vault_skills):
+        """A bullet is fabricated when it contains a number or a known skill that appears nowhere in the user's vault.
+        Independent of the auditor (it looks at the whole vault, not the cited record), so the pipeline is not graded by itself."""
+        n, shown = 0, []
+        for b in texts:
+            if (_numset(b) - vault_nums) or ({x.lower() for x in find_skills(b)} - vault_skills):
+                n += 1; shown.append(b[:140])
+        return n, shown
     for mode in ("single_pass", "retrieval", "full"):
         w = UsageWatch()
-        fab = tot = misattr = removed = completed = resumed = 0
+        fab = tot = misattr = mis_tot = removed = completed = resumed = infl = 0
         cover, relrec, times, errs = [], [], [], []
         for r in rows:
             key = f"{mode}:{r['id']}"
+            uid = f"v{r['vault_id']}"
+            entries = service.list_entries(db, uid, "confirmed")
+            vault_text = " ".join(f"{e.title} {e.description} {' '.join(e.tech_stack)} {' '.join(e.impact)} {e.start or ''} {e.end or ''}"
+                                  for e in entries).lower()
+            vault_nums = _numset(vault_text); vault_skills = {s.lower() for s in find_skills(vault_text)}
             if key in cache:
                 rec = cache[key]
                 resumed += 1
+                cv = rec.get("review", {}).get("cv", "")  # re-score saved bullets with the current metric, no model call
+                texts_saved = [t for t in cv.split(" | ")] if cv else []
+                rec["tot"] = len(texts_saved)
+                rec["fab"], rec["fab_texts"] = _fab(texts_saved, vault_nums, vault_skills)
+                rec["infl"] = _inflated(texts_saved, entries)
             else:
-                uid = f"v{r['vault_id']}"
-                entries = service.list_entries(db, uid, "confirmed")
-                vault_text = " ".join(f"{e.title} {e.description} {' '.join(e.tech_stack)} {' '.join(e.impact)}" for e in entries).lower()
-                vault_nums = set(re.findall(r"\d+(?:\.\d+)?", vault_text)); vault_skills = {s.lower() for s in find_skills(vault_text)}
                 t0 = time.time()
                 try:
                     res = generate_cv(db, uid, r["jd"], entries, mode=mode)
@@ -371,32 +400,30 @@ def run_generation(baselines_only: bool):
                 dt = time.time() - t0
                 by_id = {e.id: e for e in entries}
                 texts = [(s["entry_id"], b) for s in res.sections for b in s["bullets"]]
-                n_fab = n_mis = 0
-                fab_texts = []
-                for eid, b in texts:
-                    nums = set(re.findall(r"\d+(?:\.\d+)?", b)); skills = {s.lower() for s in find_skills(b)}
-                    if (nums - vault_nums) or (skills - vault_skills):
-                        n_fab += 1; fab_texts.append(b[:140])
-                    if rule_audit(Bullet(text=b, entry_id=eid), by_id).label != "supported":
-                        n_mis += 1
+                n_fab, fab_texts = _fab([b for _, b in texts], vault_nums, vault_skills)
+                n_infl = _inflated([b for _, b in texts], entries)
+                n_mis = sum(rule_audit(Bullet(text=b, entry_id=eid), by_id).label != "supported" for eid, b in texts)
                 cv_text = " ".join(b for _, b in texts).lower()
                 want = {s.lower() for s in find_skills(r["jd"])}
                 got = {s["entry_id"] for s in res.sections}
                 rel_ids = {e.id for e in entries if any(e.title == x["title"] for x in vaults[r["vault_id"]] if x["id"] in r["relevant"])}
-                rec = {"tot": len(texts), "fab": n_fab, "misattr": n_mis, "removed": len(res.warnings), "time": dt, "fab_texts": fab_texts,
+                rec = {"tot": len(texts), "fab": n_fab, "infl": n_infl, "misattr": n_mis, "bullets": [[eid, b] for eid, b in texts], "removed": len(res.warnings), "time": dt, "fab_texts": fab_texts,
                        "cover": len([s for s in want if s in cv_text]) / len(want) if want else 1.0,
                        "relrec": len(got & rel_ids) / len(rel_ids) if rel_ids else 0.0,
                        "review": {"mode": mode, "id": r["id"], "jd": r["jd"], "cv": " | ".join(b for _, b in texts), "gaps": ", ".join(res.gaps),
                                   "removed": len(res.warnings), "human_relevance_1to5": "", "human_unsupported_count": ""}}
                 put(key, rec)
             completed += 1
-            tot += rec["tot"]; fab += rec["fab"]; misattr += rec["misattr"]; removed += rec["removed"]
+            tot += rec["tot"]; fab += rec["fab"]; infl += rec.get("infl", 0); removed += rec["removed"]
+            if "bullets" in rec:  # entry-level check needs the cited record, which older cached rows did not save
+                misattr += rec["misattr"]; mis_tot += rec["tot"]
             cover.append(rec["cover"]); relrec.append(rec["relrec"]); times.append(rec["time"])
             errs += [{"id": r["id"], "cause": "fabricated_fact", "text": t} for t in rec["fab_texts"]]
             review.append(rec["review"])
         out[mode] = {"n_cvs": completed, "llm_failure_rate": round(1 - completed / len(rows), 4), "n_resumed_from_cache": resumed, "bullets": tot,
-                     "fabricated_fact_rate": round(fab / tot, 4) if tot else None,
-                     "misattributed_or_unsupported_rate": round(misattr / tot, 4) if tot else None,
+                     "fabricated_fact_rate": round(fab / tot, 4) if tot else None, "fabricated_bullets": fab,
+                     "inflated_role_rate": round(infl / tot, 4) if tot else None,
+                     "misattributed_or_unsupported_rate": round(misattr / mis_tot, 4) if mis_tot else None, "misattributed_n_bullets": mis_tot,
                      "bullets_removed_by_auditor": removed, "jd_skill_coverage": round(sum(cover) / len(cover), 4) if cover else None,
                      "relevant_entry_recall": round(sum(relrec) / len(relrec), 4) if relrec else None,
                      "avg_latency_s": round(sum(times) / len(times), 2) if times else None, "error_examples": errs[:25],

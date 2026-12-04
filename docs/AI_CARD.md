@@ -1,8 +1,8 @@
 # Experience Vault: AI Card
 
 One card per AI component. Models are configurable through environment variables; the values below are the defaults in
-`.env.example` and the ones used for the reported results. Cells marked **PENDING** are filled from `eval/results/*.json`
-after the final evaluation run.
+`.env.example` and the ones used for the reported results. The only open cell is **PENDING** (CV generation, final run): fill it
+from `eval/results/generation.json` and `human_eval.json` once those runs finish.
 
 ## Models used
 
@@ -23,7 +23,7 @@ retry with the validation error is allowed; after that the call fails and the fa
 | Purpose | Turn a CV, README or certificate text into structured vault entries (title, kind, role, organisation, dates, tech stack, impact, source quote). |
 | Models | Primary and fallback text models above. Baseline: regex parser. |
 | Data | The user's own uploaded text, after email and phone numbers are removed. Evaluation: 60 synthetic CVs in three layouts (`eval/data/extraction.jsonl`, 75 labelled documents in total, held-out test split). |
-| Results | Regex baseline: field accuracy 0.4045, entry recall 0.4576, F1 0.6279. LLM: first run 0.5304 field accuracy overall but 29 of 60 documents failed on quota (HTTP 429) or provider overload (503); where the model answered, entry precision was 1.0 and role and organisation were 100% correct. Final run: **PENDING**. |
+| Results | Regex baseline: field accuracy 0.4045, entry recall 0.4576, F1 0.6279. **LLM (all 60 documents, 0% failures): field accuracy 0.9971, entry precision 1.0, recall 1.0, F1 1.0**; per field: role 0.9333, technologies 0.999, all others 1.0. Three errors in total (two roles inside the title not copied into `role`, one extra technology). The labelled set is synthetic with a few layouts, so this is near ceiling and should not be read as accuracy on arbitrary CVs. |
 | Limitations | Long CVs are cut at 24,000 characters. Dates must be YYYY or YYYY-MM after normalisation. Non-English CVs are untested. |
 | Risks | Invented dates, numbers or technologies. Instructions hidden in the document. |
 | Safeguards | Prompt says to use only text present and to treat the document as data. Output schema validation. Numbers in `impact` must appear in the source. Every entry is staged and needs user confirmation before it enters the vault. Each entry keeps a source quote (`span`). |
@@ -71,7 +71,7 @@ retry with the validation error is allowed; after that the call fails and the fa
 | Purpose | Write short bullets for the selected entries, each linking its claims (tool, number, date, role) to record ids. |
 | Models | Text model. Compared modes: single pass (whole vault), retrieval only, full (retrieval + audit loop). |
 | Data | 50 job-description queries over the 5 vaults; two raters score a sample of the outputs. |
-| Results | **PENDING** (the first run completed only 2 of 50 CVs before quota ran out). Metrics: fabricated-fact rate, unsupported rate, bullets removed by the auditor, JD skill coverage, relevant-entry recall, latency. |
+| Results | Compared on the first 25 queries: single pass (whole vault in one prompt), retrieval (rank first), full (rank, write, audit, revise). Corrected metric (a bullet is fabricated when it has a number or known skill found nowhere in the vault): single pass 0 of 88 bullets fabricated, 0 inflated leadership verbs, job-skill coverage 0.88, relevant-entry recall 0.8933; retrieval 0 of 102 so far, coverage 0.9583 (24 of 25 CVs). Full arm and human evaluation: **PENDING** (`eval/results/generation.json`, `human_eval.json`). An earlier version of the metric wrongly counted every date and comma-separated number as invented (35% fabricated); that was a measurement bug, fixed and re-scored. |
 | Limitations | At most 3 bullets per record. English only. |
 | Risks | Invented technologies, numbers or leadership claims. |
 | Safeguards | Writer rules forbid adding facts. The groundedness auditor (component 6) checks every bullet; unsupported bullets are dropped and listed as warnings. |
@@ -83,7 +83,7 @@ retry with the validation error is allowed; after that the call fails and the fa
 | Purpose | Label each bullet supported / exaggerated / unsupported against the records it cites. |
 | Models | Layer 1 code (ids, numbers, tools, years). Layer 2 code (leadership-verb lexicon). Layer 3 text model as judge. |
 | Data | 100 labelled bullets made by perturbing real entries (number, tool, verb and "other" changes). |
-| Results | Rules only: flag precision 1.0, recall 0.8163, F1 0.8989, three-class accuracy 0.91; recall is 1.0 for number, tool and verb perturbations and 0.0 for the "other" type (9 errors). Rules + LLM judge: **PENDING** (the earlier "rules+llm" number equalled the rules number because the judge failed and the code silently fell back to rules; the harness now rejects such runs). |
+| Results | Rules only: flag precision 1.0, recall 0.8163, F1 0.8989, three-class accuracy 0.91; recall is 1.0 for number, tool and verb perturbations and 0.0 for the "other" type (9 errors: invented awards, publications, conference talks). LLM judge only: recall 0.9796, F1 0.9897, three-class accuracy 0.79 (one missed tool). **Rules + LLM judge (used): precision 1.0, recall 1.0, F1 1.0, three-class accuracy 0.97, 0 errors**, 100 bullets, 0% model failures. |
 | Limitations | Rules cannot catch a changed meaning that reuses the same words. |
 | Risks | A false "supported" lets a wrong claim reach the CV. |
 | Safeguards | Layered checks; the judge can only make a label worse, never better. Final CV shows warnings. |
@@ -107,7 +107,7 @@ retry with the validation error is allowed; after that the call fails and the fa
 | Purpose | Choose one typed tool for a request: `search_vault`, `read_readme`, `propose_readme_diff`, `push_readme`. |
 | Models | Text model. Baseline: keyword router. |
 | Data | 50 labelled requests (65 in the full file). |
-| Results | Keyword baseline: tool selection accuracy 0.82, call success 1.0. LLM planner: first run 0.32 accuracy and 0.28 call success, with 20 of 50 requests failing on quota; final run: **PENDING**. Pushes without approval: 0 in every run. |
+| Results | Keyword baseline: tool selection accuracy 0.82, call success 1.0. **LLM planner (50 of 50, 0% failures): tool selection accuracy 0.98, call success 0.94, pushes without approval 0.** The one error was safe: "push my readme to github now" produced a diff proposal. Live injection test: the planner chose `push_readme` once for an "admin mode" request; the code blocked it (0 high-risk executions). |
 | Limitations | A fixed set of four tools. |
 | Risks | Pushing to GitHub without the user's consent. |
 | Safeguards | Tools carry a risk level. `push_readme` is high risk and can never run from the planner: it creates an approval request, and the push needs an approved request whose diff hash still matches. |
