@@ -71,14 +71,14 @@ export default function Vault() {
     try { await fn(); await load() } catch (e) { setError(e) }
   }
   if (!entries && !error) return <Spinner label="Loading entries" />
-  const list = (entries || []).filter((e) => e.status === tab)
+  const list = (entries || []).filter((e) => tab === 'all' || e.status === tab)
   const byPair = conflicts.reduce((m, c) => { const k = `${c.entry_id}-${c.incoming_id}`; (m[k] ||= []).push(c); return m }, {})
 
   return (
     <div className="page">
       <h1 className="page-title">Review your entries</h1>
       <div className="tabs" role="tablist">
-        {[['pending', 'To review'], ['confirmed', 'Confirmed'], ['conflicts', `Conflicts (${conflicts.length})`]].map(([k, l]) => (
+        {[['all', `All (${(entries || []).length})`], ['pending', 'To review'], ['confirmed', 'Confirmed'], ['conflicts', `Conflicts (${conflicts.length})`]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
@@ -105,8 +105,8 @@ export default function Vault() {
       ) : (
         <Panel>
           {list.length === 0 ? (
-            <Empty title={tab === 'pending' ? 'Nothing to review' : 'No confirmed entries yet'}>
-              {tab === 'pending' ? 'Import a CV or repositories to fill the vault.' : 'Confirm entries from the review tab to use them in CVs.'}
+            <Empty title={tab === 'pending' ? 'Nothing to review' : tab === 'all' ? 'No entries yet' : 'No confirmed entries yet'}>
+              {tab === 'pending' || tab === 'all' ? 'Import a CV or repositories to fill the vault.' : 'Confirm entries from the review tab to use them in CVs.'}
             </Empty>
           ) : (
             <ul className="entries">
@@ -117,6 +117,7 @@ export default function Vault() {
                     <div className="grow">
                       <strong>{e.title}</strong>
                       <span className="muted small"> {[e.role, e.organisation].filter(Boolean).join(', ')} {e.start || '?'} to {e.end || 'now'}</span>
+                      {tab === 'all' && <span className={`small ${e.status === 'confirmed' ? 'muted' : 'orange'}`}> ({e.status})</span>}
                       {e.missing?.length > 0 && <div className="small orange">Missing: {e.missing.join(', ')}</div>}
                     </div>
                     {e.status === 'pending' && e.missing?.length === 0 && (

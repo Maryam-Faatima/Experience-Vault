@@ -20,7 +20,10 @@ from .parse import parse_bytes, sha256
 
 
 def _already_imported(db, user_id: str, digest: str):
-    return db.scalar(select(Source).where(Source.user_id == user_id, Source.sha256 == digest).order_by(Source.id))
+    # Only a source that produced entries counts: a failed extraction (provider down) must not block a retry of the same file.
+    produced = select(EvidenceLink.source_id)
+    return db.scalar(select(Source).where(Source.user_id == user_id, Source.sha256 == digest, Source.id.in_(produced))
+                     .order_by(Source.id))
 
 
 def _entries_of(db, source_id: int) -> list[dict]:
