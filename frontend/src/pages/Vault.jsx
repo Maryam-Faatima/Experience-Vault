@@ -112,7 +112,7 @@ export default function Vault() {
             <ul className="entries">
               {list.map((e) => (
                 <li key={e.id}>
-                  <div className="entry-row">
+                  <div className="entry-row" onClick={() => setOpen(open === e.id ? null : e.id)}>
                     <KindDot kind={e.kind} />
                     <div className="grow">
                       <strong>{e.title}</strong>
@@ -121,9 +121,9 @@ export default function Vault() {
                       {e.missing?.length > 0 && <div className="small orange">Missing: {e.missing.join(', ')}</div>}
                     </div>
                     {e.status === 'pending' && e.missing?.length === 0 && (
-                      <button className="btn btn-primary" onClick={() => act(() => api.post(`/entries/${e.id}/confirm`))}>Confirm</button>
+                      <button className="btn btn-primary" onClick={(ev) => { ev.stopPropagation(); act(() => api.post(`/entries/${e.id}/confirm`)) }}>Confirm</button>
                     )}
-                    <button className="btn btn-ghost" onClick={() => setOpen(open === e.id ? null : e.id)}>{open === e.id ? 'Close' : 'Edit'}</button>
+                    <button className="btn btn-ghost" onClick={(ev) => { ev.stopPropagation(); setOpen(open === e.id ? null : e.id) }}>{open === e.id ? 'Close' : 'Edit'}</button>
                   </div>
                   {open === e.id && <EntryEditor entry={e} onSaved={() => { setOpen(null); load() }} onCancel={() => setOpen(null)} />}
                 </li>

@@ -251,3 +251,7 @@ input[type="file"] { padding: 7px; }
 .cv-block { padding: 10px 0; border-top: 1px solid var(--line); }
 .cv-block h3 { font-size: 16px; margin-bottom: 6px; }
 @media (max-width: 760px) { .step { grid-template-columns: 36px 1fr; } .step .btn { grid-column: 2; justify-self: start; } }
+
+/* The whole entry row opens the editor, not only the Edit button. */
+.entries .entry-row { cursor: pointer; border-radius: 10px; transition: background 0.15s; }
+.entries .entry-row:hover { background: rgba(255, 255, 255, 0.04); }

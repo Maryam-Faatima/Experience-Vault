@@ -5,26 +5,48 @@ import { api, download } from '../api/client.js'
 import ErrorNotice from '../components/ErrorNotice.jsx'
 import { Empty, Field, Panel, Spinner } from '../components/ui.jsx'
 
+// CV generation keeps running when the user opens another page, so the job lives outside the component.
+// A finished CV is written to the same session draft the page reads, so it is there when the user comes back.
+const CV_KEY = 'ev:draft:tailor:cv'
+const gen = { busy: false, error: null, done: null, listeners: new Set() }
+const publish = (patch) => { Object.assign(gen, patch); gen.listeners.forEach((f) => f()) }
+function startGenerate(body) {
+  publish({ busy: true, error: null, done: null })
+  return api.post('/cv/generate', body, { timeout: 300000 })
+    .then((res) => {
+      try { sessionStorage.setItem(CV_KEY, JSON.stringify(res)) } catch { /* the page still shows it if it is mounted */ }
+      publish({ done: res })
+    })
+    .catch((e) => publish({ error: e }))
+    .finally(() => publish({ busy: false }))
+}
+
 export default function TailorCV() {
   const [jd, setJd] = usePersistentState('tailor:jd', '')
   const [name, setName] = usePersistentState('tailor:name', '')
   const [profile, setProfile] = useState(null)
   const [cv, setCv] = usePersistentState('tailor:cv', null)
   const [versions, setVersions] = useState([])
-  const [busy, setBusy] = useState(false)
+  const [, tick] = useState(0)
   const [error, setError] = useState(null)
+  const busy = gen.busy
 
   const loadVersions = () => api.get('/cv/versions').then(setVersions).catch(() => {})
   useEffect(() => { loadVersions(); api.get('/profile').then(setProfile).catch(() => {}) }, [])
+  useEffect(() => {
+    const f = () => {
+      tick((n) => n + 1)
+      if (gen.done) { setCv(gen.done); gen.done = null; loadVersions() }
+      if (gen.error) { setError(gen.error); gen.error = null }
+    }
+    gen.listeners.add(f)
+    f()
+    return () => { gen.listeners.delete(f) }
+  }, [])
 
-  const generate = async () => {
-    setBusy(true)
+  const generate = () => {
     setError(null)
-    try {
-      const res = await api.post('/cv/generate', { job_description: jd, name: name || profile?.full_name || 'Your Name' }, { timeout: 300000 })
-      setCv(res)
-      loadVersions()
-    } catch (e) { setError(e) } finally { setBusy(false) }
+    startGenerate({ job_description: jd, name: name || profile?.full_name || 'Your Name' })
   }
   const open = async (id) => {
     setError(null)

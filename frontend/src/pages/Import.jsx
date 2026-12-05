@@ -1,9 +1,30 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import usePersistentState from '../hooks/usePersistentState.js'
 import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api/client.js'
 import ErrorNotice from '../components/ErrorNotice.jsx'
 import { Field, Panel, Spinner } from '../components/ui.jsx'
+
+// An import keeps running when the user opens another page, so the job lives outside the component:
+// the spinner, the error and the result are all still there when the user comes back.
+const RES_KEY = 'ev:draft:import:res'   // same prefix as the other drafts, so logout clears it
+const readRes = () => { try { const r = sessionStorage.getItem(RES_KEY); return r ? JSON.parse(r) : null } catch { return null } }
+const writeRes = (v) => {
+  try {
+    if (v == null) sessionStorage.removeItem(RES_KEY); else sessionStorage.setItem(RES_KEY, JSON.stringify(v))
+    return true
+  } catch { return false }
+}
+const job = { busy: '', error: null, res: null, last: null, listeners: new Set() }
+const publish = (patch) => { Object.assign(job, patch); job.listeners.forEach((f) => f()) }
+function startJob(label, fn) {
+  writeRes(null)
+  publish({ busy: label, error: null, res: null, last: () => startJob(label, fn) })
+  return fn()
+    .then((r) => { publish({ res: writeRes(r) ? null : r }) })
+    .catch((e) => publish({ error: e }))
+    .finally(() => publish({ busy: '' }))
+}
 
 const asError = (d) => (d ? new ApiError({ kind: 'http', ...d, retryAfter: d.retry_after }) : null)
 
@@ -46,18 +67,16 @@ export default function Import() {
   const [text, setText] = usePersistentState('import:text', '')
   const [gh, setGh] = usePersistentState('import:gh', '')
   const [limit, setLimit] = usePersistentState('import:limit', 8)
-  const [busy, setBusy] = useState('')
-  const [error, setError] = useState(null)
-  const [res, setRes] = usePersistentState('import:res', null)
-  const [last, setLast] = usePersistentState('import:last', null)
-
-  const run = async (label, fn) => {
-    setBusy(label)
-    setError(null)
-    setRes(null)
-    setLast(() => () => run(label, fn))
-    try { setRes(await fn()) } catch (e) { setError(e) } finally { setBusy('') }
-  }
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const f = () => tick((n) => n + 1)
+    job.listeners.add(f)
+    f()
+    return () => { job.listeners.delete(f) }
+  }, [])
+  const { busy, error, last } = job
+  const res = busy ? null : (readRes() ?? job.res)
+  const run = (label, fn) => { startJob(label, fn) }
   const sendFile = (e) => {
     e.preventDefault()
     const f = new FormData()
