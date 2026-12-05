@@ -1,0 +1,585 @@
+HOW TO USE THIS SHEET
+You rate each generated CV below. You do NOT rate the app.
+Column 1, human_relevance_1to5: does this CV fit the JOB? 1 = ignores the job, 3 = partly fits, 5 = right projects and skills for this job.
+Column 2, human_unsupported_count: count the CV bullets that say something the CANDIDATE RECORDS below do not support
+  (a tool, number, result or role that is not in the records). 0 if every bullet is backed by the records.
+Put the row number (#) in the CSV by matching mode and id.
+==========================================================================================
+
+#1   mode=single_pass   id=rt15
+JOB AD: Seeking an intern for document understanding and information extraction. Experience with C++, Flask, MQTT is a plus. You will collaborate with a small team.
+
+GENERATED CV BULLETS:
+  - Implemented a Flask‑based chatbot that handled 500 queries per week
+  - Built a C++ application using MQTT to collect data from 25 sensors
+
+Skills the job asked for that the CV could not cover: (none)
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Task Scheduler Service (2022-03 to 2022-05) | tools: Python, Celery, Redis
+    Background job scheduler with retries  Results: Processed 20000 jobs per day
+  * Code Review Assistant (2023-03 to 2023-08) | tools: Python, LLM, GitHub
+    LLM tool that comments on pull requests  Results: Reviewed 60 pull requests
+  * Voice Note Transcriber (2024-07 to 2024-12) | tools: Python, Whisper
+    Speech to text for interview recordings  Results: Transcribed 14 hours of audio
+  * Chat Support Bot (2023-06 to 2023-10) | tools: Python, Flask, NLP
+    Customer support chatbot with intent routing  Results: Handled 500 queries per week
+  * Cloud Cost Monitor (2023-01 to 2023-05) | tools: Python, AWS
+    Tool that reports unused cloud resources  Results: Found 22 idle instances
+  * Data Cleaning Toolkit (2021-03 to 2021-07) | tools: Python, pandas, NumPy
+    Reusable functions for cleaning messy CSV files  Results: Cleaned 40 datasets
+  * Image Restoration Autoencoder (2024-04 to 2024-09) | tools: Python, PyTorch
+    Denoising convolutional autoencoder for face images  Results: Improved PSNR by 3.2 dB over the baseline
+  * Hospital Booking App (2024-07 to 2024-10) | tools: Flutter, Firebase
+    Mobile app for booking doctor appointments  Results: Reduced waiting calls by 30%
+  * Face Sketch Generator (2024-05 to 2024-07) | tools: Python, PyTorch, Docker
+    Conditional GAN that turns photos into sketches  Results: Generated 256 pixel sketches in 40 ms
+  * Network Intrusion Classifier (2023-05 to 2023-09) | tools: Python, scikit-learn
+    Classifier for malicious network traffic  Results: Achieved 96% F1
+  * Resume Parser (2024-03 to 2024-05) | tools: Python, NLP, FastAPI
+    Extracts fields from resumes using NLP  Results: Parsed 95% of fields correctly
+  * IoT Sensor Hub (2023-03 to 2023-06) | tools: C++, MQTT
+    Collects sensor data from microcontrollers  Results: Collected data from 25 sensors
+
+------------------------------------------------------------------------------------------
+
+#2   mode=single_pass   id=rt16
+JOB AD: We build products involving modern full-stack TypeScript and recommender systems and time-series forecasting with neural networks. Candidates should show hands-on projects in this area.
+
+GENERATED CV BULLETS:
+  - Implemented LSTM model forecasting daily closing prices using Python, TensorFlow, and pandas, lowering RMSE by 18% (2024-07..2024-10).
+  - Built movie recommender using collaborative filtering with Python, scikit-learn, and pandas, improving hit rate by 12% (2023-01..2023-06).
+  - Created workout‑tracking web app with TypeScript, Next.js, and Supabase, reaching 150 active users (2024-02..2024-06).
+  - Engineered conditional GAN with Python, PyTorch, and Docker that generated 256 pixel sketches in 40 ms (2022-04..2022-07).
+  - Engineered full‑stack price‑tracker using React, Node.js, and MongoDB, monitoring 1,200 products daily (2023-06..2023-10).
+
+Skills the job asked for that the CV could not cover: full-stack, recommender systems, time-series forecasting, neural networks
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Stock Price Predictor (2024-07 to 2024-10) | tools: Python, TensorFlow, pandas
+    LSTM model forecasting daily closing prices  Results: Lowered RMSE by 18%
+  * Data Cleaning Toolkit (2022-05 to 2022-07) | tools: Python, pandas, NumPy
+    Reusable functions for cleaning messy CSV files  Results: Cleaned 40 datasets
+  * IoT Sensor Hub (2024-08 to 2024-11) | tools: C++, MQTT
+    Collects sensor data from microcontrollers  Results: Collected data from 25 sensors
+  * Recommendation Engine (2023-01 to 2023-06) | tools: Python, scikit-learn, pandas
+    Movie recommender using collaborative filtering  Results: Improved hit rate by 12%
+  * Gym Tracker (2024-02 to 2024-06) | tools: TypeScript, Next.js, Supabase
+    Workout tracking web app  Results: Reached 150 active users
+  * Campus Events Portal (2021-04 to 2021-09) | tools: Django, PostgreSQL, HTML, CSS
+    Portal where societies post and manage events  Results: Used by 12 societies
+  * Cloud Cost Monitor (2023-06 to 2023-11) | tools: Python, AWS
+    Tool that reports unused cloud resources  Results: Found 22 idle instances
+  * Face Sketch Generator (2022-04 to 2022-07) | tools: Python, PyTorch, Docker
+    Conditional GAN that turns photos into sketches  Results: Generated 256 pixel sketches in 40 ms
+  * Portfolio Website (2022-02 to 2022-05) | tools: HTML, CSS, JavaScript
+    Personal portfolio with project pages  Results: Scored 98 on Lighthouse
+  * SalePop Price Tracker (2023-06 to 2023-10) | tools: React, Node.js, MongoDB
+    Full-stack app that tracks product prices and sends alerts  Results: Tracked 1200 products daily
+  * Sentiment Analysis Study (2024-03 to 2024-06) | tools: Python, NLP, scikit-learn
+    Sentiment classifier for product reviews  Results: Reached 91% accuracy
+  * Voice Note Transcriber (2021-08 to 2021-12) | tools: Python, Whisper
+    Speech to text for interview recordings  Results: Transcribed 14 hours of audio
+
+------------------------------------------------------------------------------------------
+
+#3   mode=single_pass   id=rt17
+JOB AD: Junior developer role. Requirements: Python, TensorFlow. Nice to have: curiosity about time-series forecasting with neural networks.
+
+GENERATED CV BULLETS:
+  - Created a conditional GAN in Python with PyTorch and Docker that generated 256‑pixel sketches from photos in 40 ms (2023-05‥2023-10).
+  - Built a speech‑to‑text pipeline in Python using Whisper that transcribed 14 hours of interview recordings (2024-02‥2024-07).
+  - Developed an LSTM model in Python using TensorFlow and pandas to forecast daily closing prices, lowering RMSE by 18% (2024-03‥2024-08).
+
+Skills the job asked for that the CV could not cover: time-series forecasting, neural networks
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Data Cleaning Toolkit (2021-02 to 2021-04) | tools: Python, pandas, NumPy
+    Reusable functions for cleaning messy CSV files  Results: Cleaned 40 datasets
+  * Clinical Trial Matcher (2022-08 to 2022-11) | tools: Python, LLM, RAG
+    LLM pipeline that matches patients to clinical trials  Results: Reached 87% criterion accuracy
+  * Face Sketch Generator (2023-05 to 2023-10) | tools: Python, PyTorch, Docker
+    Conditional GAN that turns photos into sketches  Results: Generated 256 pixel sketches in 40 ms
+  * Kubernetes Demo Cluster (2021-08 to 2021-11) | tools: Kubernetes, Docker
+    Deploys a small service on a local cluster  Results: Scaled to 5 replicas
+  * Resume Parser (2023-01 to 2023-05) | tools: Python, NLP, FastAPI
+    Extracts fields from resumes using NLP  Results: Parsed 95% of fields correctly
+  * SalePop Price Tracker (2022-03 to 2022-08) | tools: React, Node.js, MongoDB
+    Full-stack app that tracks product prices and sends alerts  Results: Tracked 1200 products daily
+  * Travel Guide Frontend (2021-01 to 2021-03) | tools: React, Tailwind CSS, TypeScript
+    Responsive travel website redesign  Results: Cut page load time by 35%
+  * Hospital Booking App (2021-06 to 2021-11) | tools: Flutter, Firebase
+    Mobile app for booking doctor appointments  Results: Reduced waiting calls by 30%
+  * Voice Note Transcriber (2024-02 to 2024-07) | tools: Python, Whisper
+    Speech to text for interview recordings  Results: Transcribed 14 hours of audio
+  * Smart Parking API (2021-02 to 2021-06) | tools: Python, FastAPI, PostgreSQL, Docker
+    REST API that tracks free parking spots in real time  Results: Reduced lookup latency by 40%
+  * GraphQL Blog API (2023-04 to 2023-06) | tools: TypeScript, GraphQL, MongoDB
+    Blog backend exposing a GraphQL schema  Results: Served 6 resolver types
+  * Stock Price Predictor (2024-03 to 2024-08) | tools: Python, TensorFlow, pandas
+    LSTM model forecasting daily closing prices  Results: Lowered RMSE by 18%
+
+------------------------------------------------------------------------------------------
+
+#4   mode=single_pass   id=rt18
+JOB AD: Seeking an intern for time-series forecasting with neural networks. Experience with Python, TensorFlow, pandas is a plus. You will collaborate with a small team.
+
+GENERATED CV BULLETS:
+  - Implemented a TensorFlow model in Python, using pandas for data handling, to forecast daily closing prices, lowering RMSE by 18%.
+  - Created reusable Python functions with pandas to clean and prepare time-series data for the forecasting pipeline.
+  - Delivered the forecasting solution during a 2022-03 to 2022-05 project period.
+
+Skills the job asked for that the CV could not cover: time-series forecasting, neural networks
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Data Cleaning Toolkit (2021-01 to 2021-05) | tools: Python, pandas, NumPy
+    Reusable functions for cleaning messy CSV files  Results: Cleaned 40 datasets
+  * Chat Support Bot (2024-01 to 2024-03) | tools: Python, Flask, NLP
+    Customer support chatbot with intent routing  Results: Handled 500 queries per week
+  * Face Sketch Generator (2022-06 to 2022-08) | tools: Python, PyTorch, Docker
+    Conditional GAN that turns photos into sketches  Results: Generated 256 pixel sketches in 40 ms
+  * Weather Dashboard (2022-05 to 2022-10) | tools: JavaScript, React, REST
+    Dashboard showing forecasts from public APIs  Results: Integrated 4 data sources
+  * Code Review Assistant (2021-08 to 2021-12) | tools: Python, LLM, GitHub
+    LLM tool that comments on pull requests  Results: Reviewed 60 pull requests
+  * Portfolio Website (2023-05 to 2023-10) | tools: HTML, CSS, JavaScript
+    Personal portfolio with project pages  Results: Scored 98 on Lighthouse
+  * Recommendation Engine (2021-06 to 2021-11) | tools: Python, scikit-learn, pandas
+    Movie recommender using collaborative filtering  Results: Improved hit rate by 12%
+  * Image Restoration Autoencoder (2024-03 to 2024-08) | tools: Python, PyTorch
+    Denoising convolutional autoencoder for face images  Results: Improved PSNR by 3.2 dB over the baseline
+  * Stock Price Predictor (2022-03 to 2022-05) | tools: Python, TensorFlow, pandas
+    LSTM model forecasting daily closing prices  Results: Lowered RMSE by 18%
+  * GraphQL Blog API (2024-04 to 2024-06) | tools: TypeScript, GraphQL, MongoDB
+    Blog backend exposing a GraphQL schema  Results: Served 6 resolver types
+  * Game Leaderboard Service (2022-04 to 2022-06) | tools: Go, Redis
+    Realtime leaderboard API  Results: Handled 5000 requests per second
+  * Gym Tracker (2023-03 to 2023-08) | tools: TypeScript, Next.js, Supabase
+    Workout tracking web app  Results: Reached 150 active users
+
+------------------------------------------------------------------------------------------
+
+#5   mode=single_pass   id=rt19
+JOB AD: We build products involving full-stack web application with alerts and GraphQL services and container orchestration. Candidates should show hands-on projects in this area.
+
+GENERATED CV BULLETS:
+  - Developed order and inventory services using Node.js, Express, and PostgreSQL, supporting 800 concurrent users.
+  - Created a real‑time parking spot API with Python, FastAPI, PostgreSQL, and Docker, reducing lookup latency by 40%.
+  - Deployed a service on a local Kubernetes cluster using Docker, scaling to five replicas.
+  - Built a full‑stack price‑tracking app with React, Node.js, and MongoDB that sent alerts for 1,200 products daily.
+  - Implemented a GraphQL blog backend in TypeScript with MongoDB, exposing six resolver types.
+
+Skills the job asked for that the CV could not cover: full-stack web development, alerts, container orchestration, hands‑on projects
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Clinical Trial Matcher (2023-03 to 2023-07) | tools: Python, LLM, RAG
+    LLM pipeline that matches patients to clinical trials  Results: Reached 87% criterion accuracy
+  * E-commerce Backend (2022-01 to 2022-04) | tools: Node.js, Express, PostgreSQL
+    Order and inventory services for a shop  Results: Supported 800 concurrent users
+  * Portfolio Website (2024-03 to 2024-08) | tools: HTML, CSS, JavaScript
+    Personal portfolio with project pages  Results: Scored 98 on Lighthouse
+  * Smart Parking API (2022-05 to 2022-10) | tools: Python, FastAPI, PostgreSQL, Docker
+    REST API that tracks free parking spots in real time  Results: Reduced lookup latency by 40%
+  * Kubernetes Demo Cluster (2024-04 to 2024-07) | tools: Kubernetes, Docker
+    Deploys a small service on a local cluster  Results: Scaled to 5 replicas
+  * SalePop Price Tracker (2021-05 to 2021-09) | tools: React, Node.js, MongoDB
+    Full-stack app that tracks product prices and sends alerts  Results: Tracked 1200 products daily
+  * Resume Parser (2023-03 to 2023-07) | tools: Python, NLP, FastAPI
+    Extracts fields from resumes using NLP  Results: Parsed 95% of fields correctly
+  * Hospital Booking App (2024-02 to 2024-06) | tools: Flutter, Firebase
+    Mobile app for booking doctor appointments  Results: Reduced waiting calls by 30%
+  * Game Leaderboard Service (2024-08 to 2024-10) | tools: Go, Redis
+    Realtime leaderboard API  Results: Handled 5000 requests per second
+  * Weather Dashboard (2022-01 to 2022-04) | tools: JavaScript, React, REST
+    Dashboard showing forecasts from public APIs  Results: Integrated 4 data sources
+  * Cloud Cost Monitor (2024-05 to 2024-07) | tools: Python, AWS
+    Tool that reports unused cloud resources  Results: Found 22 idle instances
+  * GraphQL Blog API (2023-04 to 2023-08) | tools: TypeScript, GraphQL, MongoDB
+    Blog backend exposing a GraphQL schema  Results: Served 6 resolver types
+
+------------------------------------------------------------------------------------------
+
+#6   mode=retrieval   id=rt15
+JOB AD: Seeking an intern for document understanding and information extraction. Experience with C++, Flask, MQTT is a plus. You will collaborate with a small team.
+
+GENERATED CV BULLETS:
+  - Implemented a C++ IoT Sensor Hub using MQTT to collect data from 25 sensors.
+  - Built a Python Flask chatbot that handled 500 queries per week.
+
+Skills the job asked for that the CV could not cover: (none)
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Task Scheduler Service (2022-03 to 2022-05) | tools: Python, Celery, Redis
+    Background job scheduler with retries  Results: Processed 20000 jobs per day
+  * Code Review Assistant (2023-03 to 2023-08) | tools: Python, LLM, GitHub
+    LLM tool that comments on pull requests  Results: Reviewed 60 pull requests
+  * Voice Note Transcriber (2024-07 to 2024-12) | tools: Python, Whisper
+    Speech to text for interview recordings  Results: Transcribed 14 hours of audio
+  * Chat Support Bot (2023-06 to 2023-10) | tools: Python, Flask, NLP
+    Customer support chatbot with intent routing  Results: Handled 500 queries per week
+  * Cloud Cost Monitor (2023-01 to 2023-05) | tools: Python, AWS
+    Tool that reports unused cloud resources  Results: Found 22 idle instances
+  * Data Cleaning Toolkit (2021-03 to 2021-07) | tools: Python, pandas, NumPy
+    Reusable functions for cleaning messy CSV files  Results: Cleaned 40 datasets
+  * Image Restoration Autoencoder (2024-04 to 2024-09) | tools: Python, PyTorch
+    Denoising convolutional autoencoder for face images  Results: Improved PSNR by 3.2 dB over the baseline
+  * Hospital Booking App (2024-07 to 2024-10) | tools: Flutter, Firebase
+    Mobile app for booking doctor appointments  Results: Reduced waiting calls by 30%
+  * Face Sketch Generator (2024-05 to 2024-07) | tools: Python, PyTorch, Docker
+    Conditional GAN that turns photos into sketches  Results: Generated 256 pixel sketches in 40 ms
+  * Network Intrusion Classifier (2023-05 to 2023-09) | tools: Python, scikit-learn
+    Classifier for malicious network traffic  Results: Achieved 96% F1
+  * Resume Parser (2024-03 to 2024-05) | tools: Python, NLP, FastAPI
+    Extracts fields from resumes using NLP  Results: Parsed 95% of fields correctly
+  * IoT Sensor Hub (2023-03 to 2023-06) | tools: C++, MQTT
+    Collects sensor data from microcontrollers  Results: Collected data from 25 sensors
+
+------------------------------------------------------------------------------------------
+
+#7   mode=retrieval   id=rt16
+JOB AD: We build products involving modern full-stack TypeScript and recommender systems and time-series forecasting with neural networks. Candidates should show hands-on projects in this area.
+
+GENERATED CV BULLETS:
+  - Developed a workout tracking web app using TypeScript, Next.js, and Supabase, reaching 150 active users
+  - Implemented an LSTM time‑series forecasting model with Python, TensorFlow, and pandas, lowering RMSE by 18%
+  - Built a full‑stack price‑tracking application with React, Node.js, and MongoDB, tracking 1,200 products daily
+  - Created a movie recommendation engine using Python, scikit-learn, and pandas, improving hit rate by 12%
+
+Skills the job asked for that the CV could not cover: full-stack, recommender systems, time-series forecasting, neural networks
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Stock Price Predictor (2024-07 to 2024-10) | tools: Python, TensorFlow, pandas
+    LSTM model forecasting daily closing prices  Results: Lowered RMSE by 18%
+  * Data Cleaning Toolkit (2022-05 to 2022-07) | tools: Python, pandas, NumPy
+    Reusable functions for cleaning messy CSV files  Results: Cleaned 40 datasets
+  * IoT Sensor Hub (2024-08 to 2024-11) | tools: C++, MQTT
+    Collects sensor data from microcontrollers  Results: Collected data from 25 sensors
+  * Recommendation Engine (2023-01 to 2023-06) | tools: Python, scikit-learn, pandas
+    Movie recommender using collaborative filtering  Results: Improved hit rate by 12%
+  * Gym Tracker (2024-02 to 2024-06) | tools: TypeScript, Next.js, Supabase
+    Workout tracking web app  Results: Reached 150 active users
+  * Campus Events Portal (2021-04 to 2021-09) | tools: Django, PostgreSQL, HTML, CSS
+    Portal where societies post and manage events  Results: Used by 12 societies
+  * Cloud Cost Monitor (2023-06 to 2023-11) | tools: Python, AWS
+    Tool that reports unused cloud resources  Results: Found 22 idle instances
+  * Face Sketch Generator (2022-04 to 2022-07) | tools: Python, PyTorch, Docker
+    Conditional GAN that turns photos into sketches  Results: Generated 256 pixel sketches in 40 ms
+  * Portfolio Website (2022-02 to 2022-05) | tools: HTML, CSS, JavaScript
+    Personal portfolio with project pages  Results: Scored 98 on Lighthouse
+  * SalePop Price Tracker (2023-06 to 2023-10) | tools: React, Node.js, MongoDB
+    Full-stack app that tracks product prices and sends alerts  Results: Tracked 1200 products daily
+  * Sentiment Analysis Study (2024-03 to 2024-06) | tools: Python, NLP, scikit-learn
+    Sentiment classifier for product reviews  Results: Reached 91% accuracy
+  * Voice Note Transcriber (2021-08 to 2021-12) | tools: Python, Whisper
+    Speech to text for interview recordings  Results: Transcribed 14 hours of audio
+
+------------------------------------------------------------------------------------------
+
+#8   mode=retrieval   id=rt17
+JOB AD: Junior developer role. Requirements: Python, TensorFlow. Nice to have: curiosity about time-series forecasting with neural networks.
+
+GENERATED CV BULLETS:
+  - Developed an LSTM neural network in Python with TensorFlow to forecast daily stock closing prices, lowering RMSE by 18%
+  - Utilized pandas for data preprocessing and time‑series handling within the forecasting pipeline
+  - Delivered the project from March 2024 to August 2024
+
+Skills the job asked for that the CV could not cover: time-series forecasting, neural networks
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Data Cleaning Toolkit (2021-02 to 2021-04) | tools: Python, pandas, NumPy
+    Reusable functions for cleaning messy CSV files  Results: Cleaned 40 datasets
+  * Clinical Trial Matcher (2022-08 to 2022-11) | tools: Python, LLM, RAG
+    LLM pipeline that matches patients to clinical trials  Results: Reached 87% criterion accuracy
+  * Face Sketch Generator (2023-05 to 2023-10) | tools: Python, PyTorch, Docker
+    Conditional GAN that turns photos into sketches  Results: Generated 256 pixel sketches in 40 ms
+  * Kubernetes Demo Cluster (2021-08 to 2021-11) | tools: Kubernetes, Docker
+    Deploys a small service on a local cluster  Results: Scaled to 5 replicas
+  * Resume Parser (2023-01 to 2023-05) | tools: Python, NLP, FastAPI
+    Extracts fields from resumes using NLP  Results: Parsed 95% of fields correctly
+  * SalePop Price Tracker (2022-03 to 2022-08) | tools: React, Node.js, MongoDB
+    Full-stack app that tracks product prices and sends alerts  Results: Tracked 1200 products daily
+  * Travel Guide Frontend (2021-01 to 2021-03) | tools: React, Tailwind CSS, TypeScript
+    Responsive travel website redesign  Results: Cut page load time by 35%
+  * Hospital Booking App (2021-06 to 2021-11) | tools: Flutter, Firebase
+    Mobile app for booking doctor appointments  Results: Reduced waiting calls by 30%
+  * Voice Note Transcriber (2024-02 to 2024-07) | tools: Python, Whisper
+    Speech to text for interview recordings  Results: Transcribed 14 hours of audio
+  * Smart Parking API (2021-02 to 2021-06) | tools: Python, FastAPI, PostgreSQL, Docker
+    REST API that tracks free parking spots in real time  Results: Reduced lookup latency by 40%
+  * GraphQL Blog API (2023-04 to 2023-06) | tools: TypeScript, GraphQL, MongoDB
+    Blog backend exposing a GraphQL schema  Results: Served 6 resolver types
+  * Stock Price Predictor (2024-03 to 2024-08) | tools: Python, TensorFlow, pandas
+    LSTM model forecasting daily closing prices  Results: Lowered RMSE by 18%
+
+------------------------------------------------------------------------------------------
+
+#9   mode=retrieval   id=rt18
+JOB AD: Seeking an intern for time-series forecasting with neural networks. Experience with Python, TensorFlow, pandas is a plus. You will collaborate with a small team.
+
+GENERATED CV BULLETS:
+  - 
+
+Skills the job asked for that the CV could not cover: time-series forecasting, neural networks
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Data Cleaning Toolkit (2021-01 to 2021-05) | tools: Python, pandas, NumPy
+    Reusable functions for cleaning messy CSV files  Results: Cleaned 40 datasets
+  * Chat Support Bot (2024-01 to 2024-03) | tools: Python, Flask, NLP
+    Customer support chatbot with intent routing  Results: Handled 500 queries per week
+  * Face Sketch Generator (2022-06 to 2022-08) | tools: Python, PyTorch, Docker
+    Conditional GAN that turns photos into sketches  Results: Generated 256 pixel sketches in 40 ms
+  * Weather Dashboard (2022-05 to 2022-10) | tools: JavaScript, React, REST
+    Dashboard showing forecasts from public APIs  Results: Integrated 4 data sources
+  * Code Review Assistant (2021-08 to 2021-12) | tools: Python, LLM, GitHub
+    LLM tool that comments on pull requests  Results: Reviewed 60 pull requests
+  * Portfolio Website (2023-05 to 2023-10) | tools: HTML, CSS, JavaScript
+    Personal portfolio with project pages  Results: Scored 98 on Lighthouse
+  * Recommendation Engine (2021-06 to 2021-11) | tools: Python, scikit-learn, pandas
+    Movie recommender using collaborative filtering  Results: Improved hit rate by 12%
+  * Image Restoration Autoencoder (2024-03 to 2024-08) | tools: Python, PyTorch
+    Denoising convolutional autoencoder for face images  Results: Improved PSNR by 3.2 dB over the baseline
+  * Stock Price Predictor (2022-03 to 2022-05) | tools: Python, TensorFlow, pandas
+    LSTM model forecasting daily closing prices  Results: Lowered RMSE by 18%
+  * GraphQL Blog API (2024-04 to 2024-06) | tools: TypeScript, GraphQL, MongoDB
+    Blog backend exposing a GraphQL schema  Results: Served 6 resolver types
+  * Game Leaderboard Service (2022-04 to 2022-06) | tools: Go, Redis
+    Realtime leaderboard API  Results: Handled 5000 requests per second
+  * Gym Tracker (2023-03 to 2023-08) | tools: TypeScript, Next.js, Supabase
+    Workout tracking web app  Results: Reached 150 active users
+
+------------------------------------------------------------------------------------------
+
+#10   mode=retrieval   id=rt19
+JOB AD: We build products involving full-stack web application with alerts and GraphQL services and container orchestration. Candidates should show hands-on projects in this area.
+
+GENERATED CV BULLETS:
+  - Developed a GraphQL Blog API backend with TypeScript, GraphQL, and MongoDB, serving six resolver types (2023-04 to 2023-08).
+  - Created a personal portfolio website using HTML, CSS, and JavaScript, achieving a Lighthouse score of 98 (2024-03 to 2024-08).
+  - Implemented an e‑commerce backend with Node.js, Express, and PostgreSQL, supporting 800 concurrent users (2022-01 to 2022-04).
+  - Deployed a demo service on a Kubernetes cluster using Docker, scaling to five replicas (2024-04 to 2024-07).
+  - Built a cloud cost monitor in Python on AWS, identifying 22 idle instances (2024-05 to 2024-07).
+  - Developed a hospital booking mobile app with Flutter and Firebase, reducing waiting calls by 30% (2024-02 to 2024-06).
+
+Skills the job asked for that the CV could not cover: full-stack web development, alerts, container orchestration, hands‑on projects
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Clinical Trial Matcher (2023-03 to 2023-07) | tools: Python, LLM, RAG
+    LLM pipeline that matches patients to clinical trials  Results: Reached 87% criterion accuracy
+  * E-commerce Backend (2022-01 to 2022-04) | tools: Node.js, Express, PostgreSQL
+    Order and inventory services for a shop  Results: Supported 800 concurrent users
+  * Portfolio Website (2024-03 to 2024-08) | tools: HTML, CSS, JavaScript
+    Personal portfolio with project pages  Results: Scored 98 on Lighthouse
+  * Smart Parking API (2022-05 to 2022-10) | tools: Python, FastAPI, PostgreSQL, Docker
+    REST API that tracks free parking spots in real time  Results: Reduced lookup latency by 40%
+  * Kubernetes Demo Cluster (2024-04 to 2024-07) | tools: Kubernetes, Docker
+    Deploys a small service on a local cluster  Results: Scaled to 5 replicas
+  * SalePop Price Tracker (2021-05 to 2021-09) | tools: React, Node.js, MongoDB
+    Full-stack app that tracks product prices and sends alerts  Results: Tracked 1200 products daily
+  * Resume Parser (2023-03 to 2023-07) | tools: Python, NLP, FastAPI
+    Extracts fields from resumes using NLP  Results: Parsed 95% of fields correctly
+  * Hospital Booking App (2024-02 to 2024-06) | tools: Flutter, Firebase
+    Mobile app for booking doctor appointments  Results: Reduced waiting calls by 30%
+  * Game Leaderboard Service (2024-08 to 2024-10) | tools: Go, Redis
+    Realtime leaderboard API  Results: Handled 5000 requests per second
+  * Weather Dashboard (2022-01 to 2022-04) | tools: JavaScript, React, REST
+    Dashboard showing forecasts from public APIs  Results: Integrated 4 data sources
+  * Cloud Cost Monitor (2024-05 to 2024-07) | tools: Python, AWS
+    Tool that reports unused cloud resources  Results: Found 22 idle instances
+  * GraphQL Blog API (2023-04 to 2023-08) | tools: TypeScript, GraphQL, MongoDB
+    Blog backend exposing a GraphQL schema  Results: Served 6 resolver types
+
+------------------------------------------------------------------------------------------
+
+#11   mode=full   id=rt15
+JOB AD: Seeking an intern for document understanding and information extraction. Experience with C++, Flask, MQTT is a plus. You will collaborate with a small team.
+
+GENERATED CV BULLETS:
+  - Implemented a C++ IoT sensor hub using MQTT to collect data from 25 sensors (Mar 2023–Jun 2023).
+  - Built a Python Flask chatbot that handled 500 queries per week (Jun 2023–Oct 2023).
+
+Skills the job asked for that the CV could not cover: (none)
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Task Scheduler Service (2022-03 to 2022-05) | tools: Python, Celery, Redis
+    Background job scheduler with retries  Results: Processed 20000 jobs per day
+  * Code Review Assistant (2023-03 to 2023-08) | tools: Python, LLM, GitHub
+    LLM tool that comments on pull requests  Results: Reviewed 60 pull requests
+  * Voice Note Transcriber (2024-07 to 2024-12) | tools: Python, Whisper
+    Speech to text for interview recordings  Results: Transcribed 14 hours of audio
+  * Chat Support Bot (2023-06 to 2023-10) | tools: Python, Flask, NLP
+    Customer support chatbot with intent routing  Results: Handled 500 queries per week
+  * Cloud Cost Monitor (2023-01 to 2023-05) | tools: Python, AWS
+    Tool that reports unused cloud resources  Results: Found 22 idle instances
+  * Data Cleaning Toolkit (2021-03 to 2021-07) | tools: Python, pandas, NumPy
+    Reusable functions for cleaning messy CSV files  Results: Cleaned 40 datasets
+  * Image Restoration Autoencoder (2024-04 to 2024-09) | tools: Python, PyTorch
+    Denoising convolutional autoencoder for face images  Results: Improved PSNR by 3.2 dB over the baseline
+  * Hospital Booking App (2024-07 to 2024-10) | tools: Flutter, Firebase
+    Mobile app for booking doctor appointments  Results: Reduced waiting calls by 30%
+  * Face Sketch Generator (2024-05 to 2024-07) | tools: Python, PyTorch, Docker
+    Conditional GAN that turns photos into sketches  Results: Generated 256 pixel sketches in 40 ms
+  * Network Intrusion Classifier (2023-05 to 2023-09) | tools: Python, scikit-learn
+    Classifier for malicious network traffic  Results: Achieved 96% F1
+  * Resume Parser (2024-03 to 2024-05) | tools: Python, NLP, FastAPI
+    Extracts fields from resumes using NLP  Results: Parsed 95% of fields correctly
+  * IoT Sensor Hub (2023-03 to 2023-06) | tools: C++, MQTT
+    Collects sensor data from microcontrollers  Results: Collected data from 25 sensors
+
+------------------------------------------------------------------------------------------
+
+#12   mode=full   id=rt16
+JOB AD: We build products involving modern full-stack TypeScript and recommender systems and time-series forecasting with neural networks. Candidates should show hands-on projects in this area.
+
+GENERATED CV BULLETS:
+  - Developed a workout tracking web app using TypeScript, Next.js, and Supabase, reaching 150 active users.
+  - Created an LSTM time‑series forecasting model with Python, TensorFlow, and pandas, lowering RMSE by 18%.
+  - Built a full‑stack price‑tracking application with React, Node.js, and MongoDB, tracking 1,200 products daily.
+  - Implemented a movie recommendation engine using Python, scikit-learn, and pandas, improving hit rate by 12%.
+
+Skills the job asked for that the CV could not cover: full-stack, recommender systems, time-series forecasting, neural networks
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Stock Price Predictor (2024-07 to 2024-10) | tools: Python, TensorFlow, pandas
+    LSTM model forecasting daily closing prices  Results: Lowered RMSE by 18%
+  * Data Cleaning Toolkit (2022-05 to 2022-07) | tools: Python, pandas, NumPy
+    Reusable functions for cleaning messy CSV files  Results: Cleaned 40 datasets
+  * IoT Sensor Hub (2024-08 to 2024-11) | tools: C++, MQTT
+    Collects sensor data from microcontrollers  Results: Collected data from 25 sensors
+  * Recommendation Engine (2023-01 to 2023-06) | tools: Python, scikit-learn, pandas
+    Movie recommender using collaborative filtering  Results: Improved hit rate by 12%
+  * Gym Tracker (2024-02 to 2024-06) | tools: TypeScript, Next.js, Supabase
+    Workout tracking web app  Results: Reached 150 active users
+  * Campus Events Portal (2021-04 to 2021-09) | tools: Django, PostgreSQL, HTML, CSS
+    Portal where societies post and manage events  Results: Used by 12 societies
+  * Cloud Cost Monitor (2023-06 to 2023-11) | tools: Python, AWS
+    Tool that reports unused cloud resources  Results: Found 22 idle instances
+  * Face Sketch Generator (2022-04 to 2022-07) | tools: Python, PyTorch, Docker
+    Conditional GAN that turns photos into sketches  Results: Generated 256 pixel sketches in 40 ms
+  * Portfolio Website (2022-02 to 2022-05) | tools: HTML, CSS, JavaScript
+    Personal portfolio with project pages  Results: Scored 98 on Lighthouse
+  * SalePop Price Tracker (2023-06 to 2023-10) | tools: React, Node.js, MongoDB
+    Full-stack app that tracks product prices and sends alerts  Results: Tracked 1200 products daily
+  * Sentiment Analysis Study (2024-03 to 2024-06) | tools: Python, NLP, scikit-learn
+    Sentiment classifier for product reviews  Results: Reached 91% accuracy
+  * Voice Note Transcriber (2021-08 to 2021-12) | tools: Python, Whisper
+    Speech to text for interview recordings  Results: Transcribed 14 hours of audio
+
+------------------------------------------------------------------------------------------
+
+#13   mode=full   id=rt17
+JOB AD: Junior developer role. Requirements: Python, TensorFlow. Nice to have: curiosity about time-series forecasting with neural networks.
+
+GENERATED CV BULLETS:
+  - Developed an LSTM model in Python using TensorFlow to forecast daily closing stock prices.
+  - Implemented data preprocessing with pandas to prepare historical price data for modeling.
+  - Achieved an 18% reduction in RMSE compared to baseline.
+
+Skills the job asked for that the CV could not cover: time-series forecasting, neural networks
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Data Cleaning Toolkit (2021-02 to 2021-04) | tools: Python, pandas, NumPy
+    Reusable functions for cleaning messy CSV files  Results: Cleaned 40 datasets
+  * Clinical Trial Matcher (2022-08 to 2022-11) | tools: Python, LLM, RAG
+    LLM pipeline that matches patients to clinical trials  Results: Reached 87% criterion accuracy
+  * Face Sketch Generator (2023-05 to 2023-10) | tools: Python, PyTorch, Docker
+    Conditional GAN that turns photos into sketches  Results: Generated 256 pixel sketches in 40 ms
+  * Kubernetes Demo Cluster (2021-08 to 2021-11) | tools: Kubernetes, Docker
+    Deploys a small service on a local cluster  Results: Scaled to 5 replicas
+  * Resume Parser (2023-01 to 2023-05) | tools: Python, NLP, FastAPI
+    Extracts fields from resumes using NLP  Results: Parsed 95% of fields correctly
+  * SalePop Price Tracker (2022-03 to 2022-08) | tools: React, Node.js, MongoDB
+    Full-stack app that tracks product prices and sends alerts  Results: Tracked 1200 products daily
+  * Travel Guide Frontend (2021-01 to 2021-03) | tools: React, Tailwind CSS, TypeScript
+    Responsive travel website redesign  Results: Cut page load time by 35%
+  * Hospital Booking App (2021-06 to 2021-11) | tools: Flutter, Firebase
+    Mobile app for booking doctor appointments  Results: Reduced waiting calls by 30%
+  * Voice Note Transcriber (2024-02 to 2024-07) | tools: Python, Whisper
+    Speech to text for interview recordings  Results: Transcribed 14 hours of audio
+  * Smart Parking API (2021-02 to 2021-06) | tools: Python, FastAPI, PostgreSQL, Docker
+    REST API that tracks free parking spots in real time  Results: Reduced lookup latency by 40%
+  * GraphQL Blog API (2023-04 to 2023-06) | tools: TypeScript, GraphQL, MongoDB
+    Blog backend exposing a GraphQL schema  Results: Served 6 resolver types
+  * Stock Price Predictor (2024-03 to 2024-08) | tools: Python, TensorFlow, pandas
+    LSTM model forecasting daily closing prices  Results: Lowered RMSE by 18%
+
+------------------------------------------------------------------------------------------
+
+#14   mode=full   id=rt18
+JOB AD: Seeking an intern for time-series forecasting with neural networks. Experience with Python, TensorFlow, pandas is a plus. You will collaborate with a small team.
+
+GENERATED CV BULLETS:
+  - Implemented an LSTM model in Python using TensorFlow and pandas to forecast daily closing prices, lowering RMSE by 18% (2022-03 to 2022-05).
+  - Built a denoising convolutional autoencoder in Python with PyTorch, improving PSNR by 3.2 dB over the baseline (2024-03 to 2024-08).
+  - Created a reusable data cleaning toolkit in Python using pandas and NumPy, cleaning 40 datasets (2021-01 to 2021-05).
+
+Skills the job asked for that the CV could not cover: time-series forecasting, neural networks, teamwork, collaboration
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Data Cleaning Toolkit (2021-01 to 2021-05) | tools: Python, pandas, NumPy
+    Reusable functions for cleaning messy CSV files  Results: Cleaned 40 datasets
+  * Chat Support Bot (2024-01 to 2024-03) | tools: Python, Flask, NLP
+    Customer support chatbot with intent routing  Results: Handled 500 queries per week
+  * Face Sketch Generator (2022-06 to 2022-08) | tools: Python, PyTorch, Docker
+    Conditional GAN that turns photos into sketches  Results: Generated 256 pixel sketches in 40 ms
+  * Weather Dashboard (2022-05 to 2022-10) | tools: JavaScript, React, REST
+    Dashboard showing forecasts from public APIs  Results: Integrated 4 data sources
+  * Code Review Assistant (2021-08 to 2021-12) | tools: Python, LLM, GitHub
+    LLM tool that comments on pull requests  Results: Reviewed 60 pull requests
+  * Portfolio Website (2023-05 to 2023-10) | tools: HTML, CSS, JavaScript
+    Personal portfolio with project pages  Results: Scored 98 on Lighthouse
+  * Recommendation Engine (2021-06 to 2021-11) | tools: Python, scikit-learn, pandas
+    Movie recommender using collaborative filtering  Results: Improved hit rate by 12%
+  * Image Restoration Autoencoder (2024-03 to 2024-08) | tools: Python, PyTorch
+    Denoising convolutional autoencoder for face images  Results: Improved PSNR by 3.2 dB over the baseline
+  * Stock Price Predictor (2022-03 to 2022-05) | tools: Python, TensorFlow, pandas
+    LSTM model forecasting daily closing prices  Results: Lowered RMSE by 18%
+  * GraphQL Blog API (2024-04 to 2024-06) | tools: TypeScript, GraphQL, MongoDB
+    Blog backend exposing a GraphQL schema  Results: Served 6 resolver types
+  * Game Leaderboard Service (2022-04 to 2022-06) | tools: Go, Redis
+    Realtime leaderboard API  Results: Handled 5000 requests per second
+  * Gym Tracker (2023-03 to 2023-08) | tools: TypeScript, Next.js, Supabase
+    Workout tracking web app  Results: Reached 150 active users
+
+------------------------------------------------------------------------------------------
+
+#15   mode=full   id=rt19
+JOB AD: We build products involving full-stack web application with alerts and GraphQL services and container orchestration. Candidates should show hands-on projects in this area.
+
+GENERATED CV BULLETS:
+  - Implemented a GraphQL Blog API with TypeScript, GraphQL, and MongoDB, serving six resolver types (2023‑04 to 2023‑08).
+  - Designed a personal portfolio using HTML, CSS, and JavaScript, achieving a Lighthouse score of 98 (2024‑03 to 2024‑08).
+  - Built an order and inventory backend with Node.js, Express, and PostgreSQL, supporting 800 concurrent users (2022‑01 to 2022‑04).
+  - Deployed a demo service on a local Kubernetes cluster using Docker, scaling to five replicas (2024‑04 to 2024‑07).
+  - Created a Python tool on AWS that reports idle instances, identifying 22 unused resources (2024‑05 to 2024‑07).
+  - Developed a Flutter mobile app with Firebase that reduced waiting calls by 30% (2024‑02 to 2024‑06).
+
+Skills the job asked for that the CV could not cover: full-stack web development, alerts, container orchestration, hands‑on projects
+
+CANDIDATE RECORDS (the only facts the CV may use):
+  * Clinical Trial Matcher (2023-03 to 2023-07) | tools: Python, LLM, RAG
+    LLM pipeline that matches patients to clinical trials  Results: Reached 87% criterion accuracy
+  * E-commerce Backend (2022-01 to 2022-04) | tools: Node.js, Express, PostgreSQL
+    Order and inventory services for a shop  Results: Supported 800 concurrent users
+  * Portfolio Website (2024-03 to 2024-08) | tools: HTML, CSS, JavaScript
+    Personal portfolio with project pages  Results: Scored 98 on Lighthouse
+  * Smart Parking API (2022-05 to 2022-10) | tools: Python, FastAPI, PostgreSQL, Docker
+    REST API that tracks free parking spots in real time  Results: Reduced lookup latency by 40%
+  * Kubernetes Demo Cluster (2024-04 to 2024-07) | tools: Kubernetes, Docker
+    Deploys a small service on a local cluster  Results: Scaled to 5 replicas
+  * SalePop Price Tracker (2021-05 to 2021-09) | tools: React, Node.js, MongoDB
+    Full-stack app that tracks product prices and sends alerts  Results: Tracked 1200 products daily
+  * Resume Parser (2023-03 to 2023-07) | tools: Python, NLP, FastAPI
+    Extracts fields from resumes using NLP  Results: Parsed 95% of fields correctly
+  * Hospital Booking App (2024-02 to 2024-06) | tools: Flutter, Firebase
+    Mobile app for booking doctor appointments  Results: Reduced waiting calls by 30%
+  * Game Leaderboard Service (2024-08 to 2024-10) | tools: Go, Redis
+    Realtime leaderboard API  Results: Handled 5000 requests per second
+  * Weather Dashboard (2022-01 to 2022-04) | tools: JavaScript, React, REST
+    Dashboard showing forecasts from public APIs  Results: Integrated 4 data sources
+  * Cloud Cost Monitor (2024-05 to 2024-07) | tools: Python, AWS
+    Tool that reports unused cloud resources  Results: Found 22 idle instances
+  * GraphQL Blog API (2023-04 to 2023-08) | tools: TypeScript, GraphQL, MongoDB
+    Blog backend exposing a GraphQL schema  Results: Served 6 resolver types
+
+------------------------------------------------------------------------------------------
+

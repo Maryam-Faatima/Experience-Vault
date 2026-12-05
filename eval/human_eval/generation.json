@@ -1,0 +1,69 @@
+{
+  "single_pass": {
+    "n_cvs": 5,
+    "llm_failure_rate": 0.0,
+    "n_resumed_from_cache": 5,
+    "bullets": 18,
+    "fabricated_fact_rate": 0.0,
+    "fabricated_bullets": 0,
+    "inflated_role_rate": 0.0,
+    "misattributed_or_unsupported_rate": 0.0,
+    "misattributed_n_bullets": 18,
+    "bullets_removed_by_auditor": 0,
+    "jd_skill_coverage": 1.0,
+    "relevant_entry_recall": 0.8,
+    "avg_latency_s": 6.65,
+    "error_examples": [],
+    "usage": {
+      "llm_calls": 0
+    }
+  },
+  "retrieval": {
+    "n_cvs": 5,
+    "llm_failure_rate": 0.0,
+    "n_resumed_from_cache": 5,
+    "bullets": 15,
+    "fabricated_fact_rate": 0.0,
+    "fabricated_bullets": 0,
+    "inflated_role_rate": 0.0,
+    "misattributed_or_unsupported_rate": 0.0,
+    "misattributed_n_bullets": 15,
+    "bullets_removed_by_auditor": 0,
+    "jd_skill_coverage": 0.8,
+    "relevant_entry_recall": 0.6667,
+    "avg_latency_s": 6.31,
+    "error_examples": [],
+    "usage": {
+      "llm_calls": 0
+    }
+  },
+  "full": {
+    "n_cvs": 5,
+    "llm_failure_rate": 0.0,
+    "n_resumed_from_cache": 3,
+    "bullets": 18,
+    "fabricated_fact_rate": 0.0,
+    "fabricated_bullets": 0,
+    "inflated_role_rate": 0.0,
+    "misattributed_or_unsupported_rate": 0.0,
+    "misattributed_n_bullets": 18,
+    "bullets_removed_by_auditor": 0,
+    "jd_skill_coverage": 1.0,
+    "relevant_entry_recall": 0.8,
+    "avg_latency_s": 10.06,
+    "error_examples": [],
+    "usage": {
+      "llm_calls": 9,
+      "latency_p50_s": 1.818,
+      "latency_p95_s": 5.971,
+      "total_cost_usd": 0.00281,
+      "failed_calls": 2,
+      "fallback_calls": 1,
+      "models": [
+        "gemini:gemini-3.0-flash",
+        "groq:openai/gpt-oss-120b"
+      ],
+      "cost_per_request_usd": 0.001407
+    }
+  }
+}

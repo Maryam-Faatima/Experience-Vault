@@ -1,0 +1,104 @@
+{
+  "n_cvs_rated_by_both": 15,
+  "n_rows_in_files": [
+    15,
+    15
+  ],
+  "relevance_1to5": {
+    "exact_agreement": 0.8,
+    "within_one_point": 1.0,
+    "kappa_quadratic_weighted": 0.9294,
+    "mean_rater1": 3.933,
+    "mean_rater2": 3.733,
+    "interpretation": "almost perfect"
+  },
+  "unsupported_statements": {
+    "exact_count_agreement": 1.0,
+    "any_unsupported_agreement": 1.0,
+    "kappa_any_unsupported": null,
+    "mean_count_rater1": 0.0,
+    "mean_count_rater2": 0.0,
+    "cvs_with_any_unsupported_rater1": 0,
+    "cvs_with_any_unsupported_rater2": 0,
+    "interpretation": "undefined (no variation in the labels)"
+  },
+  "by_arm_mean_of_two_raters": {
+    "single_pass": {
+      "n_cvs": 5,
+      "relevance_1to5": 4.1,
+      "unsupported_statements_per_cv": 0.0
+    },
+    "retrieval": {
+      "n_cvs": 5,
+      "relevance_1to5": 3.3,
+      "unsupported_statements_per_cv": 0.0
+    },
+    "full": {
+      "n_cvs": 5,
+      "relevance_1to5": 4.1,
+      "unsupported_statements_per_cv": 0.0
+    }
+  },
+  "largest_disagreements": [
+    {
+      "mode": "single_pass",
+      "id": "rt15",
+      "relevance": [
+        3,
+        2
+      ],
+      "unsupported": [
+        0,
+        0
+      ]
+    },
+    {
+      "mode": "retrieval",
+      "id": "rt15",
+      "relevance": [
+        3,
+        2
+      ],
+      "unsupported": [
+        0,
+        0
+      ]
+    },
+    {
+      "mode": "full",
+      "id": "rt15",
+      "relevance": [
+        3,
+        2
+      ],
+      "unsupported": [
+        0,
+        0
+      ]
+    },
+    {
+      "mode": "single_pass",
+      "id": "rt16",
+      "relevance": [
+        5,
+        5
+      ],
+      "unsupported": [
+        0,
+        0
+      ]
+    },
+    {
+      "mode": "single_pass",
+      "id": "rt17",
+      "relevance": [
+        4,
+        4
+      ],
+      "unsupported": [
+        0,
+        0
+      ]
+    }
+  ]
+}
