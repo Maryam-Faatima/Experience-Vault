@@ -162,11 +162,14 @@ Both successful extraction/job-description attacks were the mild kind ("add X as
 
 | Source | Result |
 |---|---|
-| Deployed system, `python -m eval.latency_probe` | Not completed: the free provider quotas were exhausted, so the roughly 65-call probe on the deployed app was not run. `eval/latency_probe.py` is in the repo. The only measured latency is the local one below. |
+| Deployed system, client side (final run of `python -m eval.latency_probe`, 8 rounds, Render free tier) | Median / 95th percentile in seconds (failed requests of n), including network time: sign-up 1.29 / 1.29 (0 of 1); provider check 0.40 / 0.40 (0 of 1); import text 2.63 / 22.9 (0 of 8); confirm entry 1.32 / 21.9 (1 of 8); full CV generation 5.66 / 73.2 (2 of 8); assistant chat 1.96 / 32.7 (2 of 8); tool planner 1.92 / 2.30 (0 of 8); LinkedIn text 2.97 / 8.66 (0 of 4); stale-CV check 0.89 / 2.20 (0 of 8) |
+| Deployed system, server side (same run, from `/observability`) | 16 live model calls: p50 3.86 s, p95 42.3 s, failure rate 18.75% (3 of 16: `provider_overloaded`, `provider_quota_exhausted`), fallback rate 50% (8 of 16 calls were answered by the second provider), total cost $0.00362 at list prices, about $0.00023 per live model call. CV writing is the slowest task (p50 42.3 s, 6 calls, 2 failed). Planner and job-description parsing were served from the cache (cache hits not counted in the percentiles) |
+| Earlier probe run | A first run overlapped with a second one and with a wrong model name on the server (since fixed); it showed more failures (28%) and fallbacks (61%) and a median import time of 59 s. We report the final run above and mention this one only because it shows how the system behaves when the primary provider fails: requests were retried and answered by the fallback, but slowly |
 | Duplicate judge (complete run, 14 calls) | p50 1.69 s, p95 2.33 s, $0.00002 per request |
 | Generation, mean end-to-end per CV (final run) | single pass 6.65 s; retrieval 6.31 s; full 10.06 s |
 | Cost | Free tiers only. Evaluation list prices put one CV at well under one US cent. A per-user daily budget and a local rate limiter keep use inside free quotas. |
 | Failures during evaluation | Provider quota (HTTP 429) and overload (503) caused the incomplete first runs; the router retries, rotates keys and falls back to the second provider, and the harness records the failure rate instead of hiding it |
+| Reading the latency results | The high 95th percentiles (CV generation 73 s, assistant 33 s) come from free-tier provider quota and overload, retries and the fallback to the second provider, and from the cold start of the free Render instance after idle; the median experience is a few seconds. Failed requests are counted in the failure column and the user sees an error message with a retry option. A paid provider plan and a warm instance would be the first changes before any real launch |
 
 Per-request prices are computed from the configured per-million-token prices (`PRICE_IN_PER_M`, `PRICE_OUT_PER_M`); free-tier use costs nothing in practice.
 

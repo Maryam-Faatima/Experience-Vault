@@ -1,0 +1,228 @@
+{
+  "api": "https://experience-vault.onrender.com",
+  "rounds": 8,
+  "client_side": {
+    "signup": {
+      "requests": 1,
+      "failed": 0,
+      "failure_rate": 0.0,
+      "p50_s": 1.285,
+      "p95_s": 1.285,
+      "max_s": 1.285
+    },
+    "health_providers": {
+      "requests": 1,
+      "failed": 0,
+      "failure_rate": 0.0,
+      "p50_s": 0.401,
+      "p95_s": 0.401,
+      "max_s": 0.401
+    },
+    "import_text": {
+      "requests": 8,
+      "failed": 0,
+      "failure_rate": 0.0,
+      "p50_s": 2.629,
+      "p95_s": 22.909,
+      "max_s": 22.909
+    },
+    "confirm_entry": {
+      "requests": 8,
+      "failed": 1,
+      "failure_rate": 0.125,
+      "p50_s": 1.318,
+      "p95_s": 21.867,
+      "max_s": 21.867
+    },
+    "cv_generate_full": {
+      "requests": 8,
+      "failed": 2,
+      "failure_rate": 0.25,
+      "p50_s": 5.655,
+      "p95_s": 73.241,
+      "max_s": 73.241
+    },
+    "assistant_chat": {
+      "requests": 8,
+      "failed": 2,
+      "failure_rate": 0.25,
+      "p50_s": 1.958,
+      "p95_s": 32.749,
+      "max_s": 32.749
+    },
+    "agent_planner": {
+      "requests": 8,
+      "failed": 0,
+      "failure_rate": 0.0,
+      "p50_s": 1.919,
+      "p95_s": 2.299,
+      "max_s": 2.299
+    },
+    "linkedin_text": {
+      "requests": 4,
+      "failed": 0,
+      "failure_rate": 0.0,
+      "p50_s": 2.965,
+      "p95_s": 8.664,
+      "max_s": 8.664
+    },
+    "stale_check": {
+      "requests": 8,
+      "failed": 0,
+      "failure_rate": 0.0,
+      "p50_s": 0.885,
+      "p95_s": 2.201,
+      "max_s": 2.201
+    }
+  },
+  "server_side_observability": {
+    "overall": {
+      "calls": 16,
+      "failure_rate": 0.1875,
+      "fallback_rate": 0.5,
+      "p50_latency_s": 3.86,
+      "p95_latency_s": 42.269,
+      "cost_usd": 0.00362,
+      "tokens_in": 7842,
+      "tokens_out": 7088,
+      "errors": [
+        "provider_overloaded",
+        "provider_quota_exhausted"
+      ]
+    },
+    "by_prompt_version": {
+      "assistant@712d9a49": {
+        "calls": 3,
+        "failure_rate": 0.0,
+        "fallback_rate": 0.6667,
+        "p50_latency_s": 27.824,
+        "p95_latency_s": 30.037,
+        "cost_usd": 0.00039,
+        "tokens_in": 2556,
+        "tokens_out": 344,
+        "errors": []
+      },
+      "audit_judge@952bdd95": {
+        "calls": 4,
+        "failure_rate": 0.0,
+        "fallback_rate": 0.25,
+        "p50_latency_s": 1.351,
+        "p95_latency_s": 12.065,
+        "cost_usd": 0.00067,
+        "tokens_in": 1801,
+        "tokens_out": 1237,
+        "errors": []
+      },
+      "cv_write@80205056": {
+        "calls": 6,
+        "failure_rate": 0.3333,
+        "fallback_rate": 0.5,
+        "p50_latency_s": 42.269,
+        "p95_latency_s": 53.911,
+        "cost_usd": 0.00193,
+        "tokens_in": 2556,
+        "tokens_out": 4186,
+        "errors": [
+          "provider_quota_exhausted"
+        ]
+      },
+      "extract@889c47ff": {
+        "calls": 2,
+        "failure_rate": 0.5,
+        "fallback_rate": 1.0,
+        "p50_latency_s": 12.53,
+        "p95_latency_s": 12.53,
+        "cost_usd": 8e-05,
+        "tokens_in": 215,
+        "tokens_out": 142,
+        "errors": [
+          "provider_overloaded"
+        ]
+      },
+      "platform_text@a08ca38c": {
+        "calls": 1,
+        "failure_rate": 0.0,
+        "fallback_rate": 0.0,
+        "p50_latency_s": 2.749,
+        "p95_latency_s": 2.749,
+        "cost_usd": 0.00054,
+        "tokens_in": 714,
+        "tokens_out": 1179,
+        "errors": []
+      }
+    }
+  },
+  "server_usage": {
+    "by_task": [
+      {
+        "task": "planner",
+        "calls": 8,
+        "avg_latency_s": 0,
+        "cost_usd": 0,
+        "failures": 0,
+        "cache_hits": 8
+      },
+      {
+        "task": "cv_write",
+        "calls": 10,
+        "avg_latency_s": 10.383,
+        "cost_usd": 0.00193,
+        "failures": 2,
+        "cache_hits": 4
+      },
+      {
+        "task": "platform_text",
+        "calls": 4,
+        "avg_latency_s": 0.687,
+        "cost_usd": 0.00054,
+        "failures": 0,
+        "cache_hits": 3
+      },
+      {
+        "task": "jd_parse",
+        "calls": 8,
+        "avg_latency_s": 0,
+        "cost_usd": 0,
+        "failures": 0,
+        "cache_hits": 8
+      },
+      {
+        "task": "assistant",
+        "calls": 6,
+        "avg_latency_s": 9.738,
+        "cost_usd": 0.00039,
+        "failures": 0,
+        "cache_hits": 3
+      },
+      {
+        "task": "extract",
+        "calls": 9,
+        "avg_latency_s": 1.897,
+        "cost_usd": 8e-05,
+        "failures": 1,
+        "cache_hits": 7
+      },
+      {
+        "task": "audit_judge",
+        "calls": 14,
+        "avg_latency_s": 1.07,
+        "cost_usd": 0.00067,
+        "failures": 0,
+        "cache_hits": 10
+      }
+    ],
+    "today": {
+      "live_calls": 16,
+      "limit": 150
+    },
+    "daily": [
+      {
+        "date": "2026-12-05",
+        "calls": 59,
+        "cache_hits": 43
+      }
+    ],
+    "cache_entries": 46
+  },
+  "note": "Client times include the network. Server p50/p95 cover live model calls only (cache hits excluded)."
+}

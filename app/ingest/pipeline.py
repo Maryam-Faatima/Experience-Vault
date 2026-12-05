@@ -24,8 +24,9 @@ def _already_imported(db, user_id: str, digest: str):
 
 
 def _entries_of(db, source_id: int) -> list[dict]:
-    rows = db.scalars(select(Entry).join(EvidenceLink, EvidenceLink.entry_id == Entry.id)
-                      .where(EvidenceLink.source_id == source_id).distinct())
+    # An IN (subquery) instead of JOIN ... DISTINCT: PostgreSQL cannot compare JSON columns, so SELECT DISTINCT on entries fails there.
+    linked = select(EvidenceLink.entry_id).where(EvidenceLink.source_id == source_id)
+    rows = db.scalars(select(Entry).where(Entry.id.in_(linked)).order_by(Entry.id))
     return [{"entry_id": e.id, "status": "unchanged", "title": e.title, "match_id": None, "conflicts": [],
              "missing": e.missing, "rejected_impact": []} for e in rows]
 
