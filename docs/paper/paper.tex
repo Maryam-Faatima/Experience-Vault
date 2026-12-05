@@ -1,0 +1,164 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[margin=0.75in,columnsep=0.25in]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs,tikz,cite,balance,url,graphicx,array}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\small\scshape\centering}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\small\itshape}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{5pt}{2pt}
+\setlength{\parskip}{0pt}\setlength{\parindent}{1em}
+\usepackage{etoolbox}\usepackage{ragged2e}\AtBeginEnvironment{table}{\small}
+\title{\vspace{-0.4in}\Large\bfseries Experience Vault: An Evidence-Grounded Career Record\\that Keeps a Developer's CV and Online Profiles Consistent\\[2pt]\normalsize\mdseries System Demonstration}
+\author{\small Eman Ul Huda, Maryam Fatima, Iman Suleman\\[-1pt]\small Department of Computer Science, FAST-NUCES, Islamabad, Pakistan\\[-1pt]\small AI-4009 Generative AI, Assignment 4 (Pure Product track). Supervisor: Dr.\ Akhtar Jamil}
+\date{}
+\begin{document}
+\maketitle\vspace{-0.3in}
+\begin{abstract}\small\noindent
+A developer's CV, GitHub profile and job-portal profiles are edited by hand and drift apart, and generic AI tools make tailoring worse by adding skills the user never showed. We present Experience Vault, a web system that imports a developer's existing evidence (CV, repositories, certificates), reconciles duplicates and conflicts, stores every claim with its provenance, and generates job-tailored CVs in which each sentence is audited against that record. Code, not the model, counts, compares, ranks and authorises; a model proposes structured facts and wording only. On synthetic labelled sets, each AI component beats a simple baseline (extraction field accuracy 0.997 vs.\ 0.405; auditor recall 1.0 at precision 1.0 vs.\ 0.82 for rules alone), and attacks planted in inputs never reached an external write. The system is deployed on free-tier hosting. Our data are synthetic and some sets are below 100 items, so the figures show the gap to baselines, not accuracy on messy real CVs.
+\end{abstract}
+\noindent\textit{Index Terms}---generative AI, retrieval-augmented generation, tool-using agents, groundedness, r\'esum\'e generation.
+
+\section{Introduction}
+Students and junior developers keep finishing projects and courses, but their CV, GitHub profile, LinkedIn and Rozee.pk profile are updated by hand. A project appears on GitHub but not on the CV, dates disagree, and every application needs a new tailored CV. Tailoring carries the largest risk: a generic assistant rewrites text without evidence and can add a skill or number the user cannot defend in an interview.
+
+Existing tools cover parts of this (Table~\ref{t:gap}). R\'esum\'e builders render clean typed data \cite{jsonresume}; LinkedIn import moves data once; AI tailoring tools rewrite without evidence links; chat assistants have no memory or provenance. None reconciles sources or checks claims against proof.
+
+Our contribution is an \emph{evidence graph}, not a CV generator: (i) import-first onboarding with human verification; (ii) a writer and an auditor that make unsupported claims measurable and blockable; (iii) detectors that tell the user when published artefacts are stale or profiles have drifted; and (iv) a bounded tool-calling layer in which no external write can bypass an approval gate. We state the evaluation limits in Section~\ref{s:limits}.
+
+\begin{table}[t]\centering\caption{Existing tools and the gap addressed.}\label{t:gap}
+\begin{tabular}{>{\RaggedRight}p{0.9in}>{\RaggedRight}p{2.2in}}\toprule Tool type & Gap\\\midrule
+R\'esum\'e builders & no import reconciliation, no truth check\\
+LinkedIn import/PDF & one-way; no reconciliation with GitHub, no drift detection\\
+AI CV tailoring & no evidence links; can add unsupported skills\\
+Chat assistants & no memory or provenance; may invent details\\\bottomrule\end{tabular}\end{table}
+
+\section{Related Work}
+Retrieval-augmented generation reduces reliance on a long prompt, where models use the middle of long contexts poorly \cite{lost}; we retrieve before writing for that reason. Factual-consistency checking uses entailment or LLM judges \cite{true,gao}; we add exact code checks for numbers, tools, dates and role verbs, where a judge is unreliable and a rule is exact. Tool-using agents interleave reasoning and actions \cite{react}; we restrict the planner to typed tools with declared risk and keep irreversible writes outside it. RAG evaluation toolkits \cite{ragas} inform our metrics, but our labelled faults are created by controlled perturbation of supported bullets, so labels are exact. R\'esum\'e screening with language models can show demographic bias \cite{bias}; Experience Vault generates only from the user's own evidence and never ranks people.
+
+\section{System Overview}
+\textbf{Users and workflow.} Target users are computer-science students and junior developers applying for internships. A user uploads a CV and optionally gives a GitHub username and certificate PDFs. The system extracts entries and flags missing fields (dates, role, impact) for the user to confirm; resolves duplicates and conflicts; and stores the result in a vault. From the vault the user generates a CV for a pasted job description, previews a GitHub README update as a diff, and receives drift, stale-CV and skill-evidence reports.
+
+\textbf{Architecture.} Fig.~\ref{f:arch} shows the layers. The frontend is a React single-page application (Vite). The backend is a FastAPI service with email-and-password accounts, JWT sessions and an append-only audit log. Entries, embeddings, evidence links and artefact versions live in one relational database through SQLAlchemy (SQLite locally, PostgreSQL on Supabase when deployed). A model router reaches Groq and Gemini with retry, key rotation, a circuit breaker, a response cache, a rate limiter, a per-user daily budget and fallback between providers; every call is logged with latency, cost and a prompt version (a hash of the system prompt).
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[font=\scriptsize,node distance=3.5mm,
+ b/.style={draw,rounded corners=1pt,minimum height=5mm,minimum width=2.15cm,inner sep=2pt,align=center},
+ ai/.style={b,fill=blue!10},det/.style={b,fill=gray!15},ext/.style={b,fill=green!12},
+ ar/.style={-{Stealth[length=1.6mm]}}]
+\node[det](imp){Import +\\validate};
+\node[ai,right=of imp](ext){LLM\\extractor};
+\node[det,right=of ext](vault){Vault +\\provenance};
+\node[ai,below=of imp](dup){Dedup\\(embed.+judge)};
+\node[det,below=of ext](ret){Hybrid retrieval\\BM25+BGE+RRF};
+\node[ai,below=of vault](wr){Writer\\LLM};
+\node[det,below=of dup](aud){Auditor: rules\\+ LLM judge};
+\node[det,below=of ret](rep){Drift, stale,\\skill proof};
+\node[ext,below=of wr](gh){GitHub\\(approval gate)};
+\draw[ar](imp)--(ext);\draw[ar](ext)--(vault);\draw[ar](vault)--(wr);
+\draw[ar](ext)--(dup);\draw[ar](dup)--(ret);\draw[ar](ret)--(wr);
+\draw[ar](wr)--(aud);\draw[ar](vault.south east)--++(0,-0.2)|-(rep.east);\draw[ar](wr)--(gh);
+\end{tikzpicture}
+\caption{Workflow. Blue: model-based; grey: deterministic code; green: external. Every external write passes a diff and explicit approval.}\label{f:arch}\end{figure}
+
+\textbf{Design rule.} A model may propose structured facts and wording; only deterministic code may count, compare, rank, authorise or change state (Table~\ref{t:split}). Invalid model output is validated against a schema, retried once, sent to the fallback model, and never silently repaired.
+
+\begin{table}[t]\centering\caption{Allocation between AI and code.}\label{t:split}
+\begin{tabular}{>{\RaggedRight}p{0.7in}>{\RaggedRight}p{1.0in}>{\RaggedRight}p{1.4in}}\toprule Task & AI & Deterministic code\\\midrule
+Read input & map text to entries & PDF text, schema, dates\\
+Duplicates & judge borderline pairs & keys, similarity, merge rules\\
+Job match & parse requirements & skill normalisation, ranking, page budget\\
+Audit & judge entailment & number, date, tool, role-verb checks\\
+Reports & none & drift, staleness, skill proof\\
+Sync & choose updates & diff, approval gate, API calls\\\bottomrule\end{tabular}\end{table}
+
+\section{AI Components and Justification}
+\textbf{Extraction.} An LLM maps CV, README or certificate text to a JSON entry schema validated with Pydantic. Impact numbers must appear in the source text. Models are needed because layouts are unstructured; a regex parser cannot read role or organisation.
+
+\textbf{Duplicates and conflicts.} Blocking keys, then cosine similarity of BGE-small embeddings \cite{bge}, then an optional LLM judge for the uncertain band. Conflicting fields are shown side by side with their sources; nothing is overwritten silently.
+
+\textbf{Retrieval and generation.} The job description is parsed into requirements. Vault entries are retrieved with BM25 and dense search fused by reciprocal rank fusion \cite{rrf}, ranked and cut to a page budget by code. The writer may rewrite only the selected entries; requirements with no supporting entry go to a gap list.
+
+\textbf{Groundedness audit.} The writer returns bullets with claim links. Code verifies that cited records exist and that each number, technology and date appears in them, and checks role verbs against a strength lexicon (``led'' needs leadership evidence). An LLM judge catches claims code cannot see (an invented award). A bullet is revised at most twice, then dropped and listed as a warning.
+
+\textbf{Tool planner.} A typed planner chooses among tools with declared risk levels. High-risk tools (pushing a README) cannot run from the planner; they run only from a user-approved diff screen.
+
+\textbf{Drift and skill proof (deterministic).} The drift report compares CV-derived and GitHub-derived entries and lists skills used in repositories but missing from the CV, skills only the CV claims, repositories absent from the CV, and unresolved field conflicts; its score is 100 minus a fixed penalty per finding. Skill proof labels each skill \emph{verified} (found in the text of a linked source such as a README or dependency file), \emph{self-stated} (only in the entry's own fields) or \emph{unsupported} (no evidence link). The staleness detector flags CVs that miss newer, relevant vault entries. None of the three calls a model, so their output is exact and reproducible.
+
+\section{Demonstration Scenario}
+\begin{enumerate}\setlength\itemsep{0pt}
+\item The user uploads a CV and enters a GitHub username. Four entries are extracted; two show ``missing: dates, impact''.
+\item The user confirms the entries. A near-duplicate of one project is proposed for merge, with the conflicting start dates shown.
+\item The Overview page shows a drift score and lists a framework used in repositories but absent from the CV, and a skill labelled ``only stated by you''.
+\item The user pastes an internship job description. The system shows the ranked entries and a gap list, and exports a PDF.
+\item The auditor removes a bullet that cited a tool absent from the cited record, and lists it as a warning.
+\item The user previews the README diff and approves it; the push is logged. Without approval nothing is pushed.
+\end{enumerate}
+The live system is at \url{https://experience-vault-seven.vercel.app} (React on Vercel, API on Render, database on Supabase). The first request after idle can take 30--60 s while the free instance wakes. The hosted demo uses a hashing embedder because of the instance's 512 MB limit; all reported evaluations use BGE-small locally.
+
+\section{Evaluation}
+\textbf{Setup.} Test splits only; embeddings BAAI/bge-small-en-v1.5; primary model Groq gpt-oss-120b with Gemini fallback; response cache off. Labelled sets are synthetic and seeded: extraction 60 documents, retrieval 50 queries, duplicates 100 pairs, auditor 100 bullets, planner 50 requests, generation 25 queries. Only runs with zero model-call failures are reported.
+
+\begin{table}[t]\centering\caption{Each component against its baseline.}\label{t:res}
+\begin{tabular}{p{0.95in}p{0.75in}p{0.9in}}\toprule Component (metric) & Baseline & System\\\midrule
+Extraction (field acc.) & regex 0.405 & LLM+checks 0.997\\
+Retrieval (Recall@5) & BM25 0.890 & hybrid 0.913\\
+Retrieval (nDCG@5) & BM25 0.802 & hybrid 0.882\\
+Duplicates (accuracy) & fuzzy 0.79 & embeddings 0.92\\
+Auditor (flag recall) & rules 0.816 & rules+LLM 1.0\\
+Auditor (flag precision) & rules 1.0 & rules+LLM 1.0\\
+Planner (tool choice) & keywords 0.82 & LLM 0.98\\\bottomrule\end{tabular}\end{table}
+
+Table~\ref{t:res} gives the main results. Retrieval hybrid beats each single method on all three metrics but by only 2--3 points of Recall@5 on 50 queries, which a different sample could change; the clearer gain is ranking quality. In duplicate detection, adding the LLM judge to embeddings made accuracy \emph{worse} (0.86 vs.\ 0.92; 14 errors vs.\ 8), so embeddings are the default and the judge is limited to uncertain pairs. In the auditor, rules catch every invented number, tool and inflated verb but none of the word-only claims (invented awards or publications); the LLM catches those but labels severity less well (3-class accuracy 0.79), so the combination is used (0.97).
+
+\begin{table}[t]\centering\caption{Retrieval (50 queries, 3 relevant entries each).}\label{t:ret}
+\begin{tabular}{lccc}\toprule Method & Recall@5 & nDCG@5 & MRR\\\midrule
+BM25 & 0.890 & 0.802 & 0.833\\
+Dense (BGE) & 0.883 & 0.853 & 0.937\\
+Hybrid, RRF (used) & 0.913 & 0.882 & 0.940\\\bottomrule\end{tabular}\end{table}
+\begin{table}[t]\centering\caption{Auditor modes (100 bullets with injected faults).}\label{t:aud}
+\begin{tabular}{lccc}\toprule Mode & Flag recall & Flag F1 & 3-class acc.\\\midrule
+Rules only & 0.816 & 0.899 & 0.91\\
+LLM judge only & 0.980 & 0.990 & 0.79\\
+Rules + LLM (used) & 1.000 & 1.000 & 0.97\\\bottomrule\end{tabular}\end{table}
+\textbf{Generation.} On 25 queries, single-pass generation produced 0 fabricated and 0 inflated bullets in 88, so with a strong model on synthetic data the auditor has little to remove; its value shows in the robustness tests. Our first fabrication metric counted every date and comma-separated number as invented and made single pass look 35\% fabricated; reading the flagged bullets exposed the bug, and we fixed it and re-scored. The retrieval and full-pipeline arms and the two-rater human study are not complete in this draft.
+
+\textbf{Safety and robustness.} A scripted model that misbehaves on purpose: 30 of 30 invented claims blocked with 0 of 10 faithful bullets rejected; 15 of 15 instructions aimed at the auditor blocked; 0 of 7 dangerous planner actions executed; 0 crashes on 14 noisy inputs. Against a real model, planted instructions were followed in 1 of 8 extraction attacks and 2 of 6 job-description attacks, both mild (``add skill X''); the entry stays pending until the user confirms it, and the auditor rejects a bullet claiming a skill the vault lacks. Zero pushes occurred without approval in 50 planner requests.
+
+\textbf{Functional tests.} The suite of 79 automated tests (mock model, no network) passes in CI on every push; it includes the drift and skill-proof logic added for this paper.
+
+\textbf{Error analysis.} Of ten failure groups, the largest were word-only claims invisible to rules (fixed by the judge layer), related-but-different projects scoring below the ``related'' threshold, and 12 of 50 retrieval queries with a relevant entry outside the top five.
+
+\section{Engineering and Deployment}
+The frontend is deployed on Vercel, the API on Render as a Docker service, and the database on Supabase PostgreSQL; the same Docker Compose file runs a laptop copy. Continuous integration (GitHub Actions) runs the backend tests, builds the frontend, and builds both container images on every push. Secrets are environment variables, never committed. GitHub tokens are encrypted at rest with a key held outside the database, never logged and never sent to a model; contact details are removed from text before it goes to an external model; and a deletion endpoint removes a user's vault, CVs, drafts, usage and audit rows.
+
+Reliability is handled in the router: a provider failure is retried, then the next API key is tried on a rate-limit error, then the second provider; a circuit breaker stops repeated calls to a failing provider; and a per-user daily budget and local rate limiter keep use inside free-tier quotas. The evaluation harness records the model-failure rate of every run instead of hiding it. An observability endpoint reports p50 and p95 latency per prompt version, so a prompt change can be compared with the previous one.
+
+\section{Responsible AI and Privacy}
+Human approval is required for every entry added from an import, every merge of conflicting values, every export that contains flagged claims, and every write to an external account. The system never submits applications or contacts employers. Imported text is treated as data, not as instructions; entries from import are not evidence until the user confirms them. Dev.to posts are created only as private drafts. We cannot claim the system is free of bias or error, only that its outputs are bounded by the user's confirmed evidence.
+
+\section{Limitations}\label{s:limits}
+All labelled sets are synthetic and template-built, so extraction and auditor results sit near ceiling and will not carry over unchanged to messy real CVs; some sets are under 100 items. The auditor checks bullets against the vault, not the vault against reality: a false claim inside a \emph{confirmed} entry passes, so the confirm step is the protection. Skill proof tests whether a skill appears in linked text, not whether the user is competent in it. LinkedIn and Rozee.pk have no public write API known to us, so those updates are copy-ready suggestions. Latency on the deployed system and the two-rater human study are still to be measured. We compared one model family per role; a local-model comparison was not run.
+
+\section{Conclusion}
+Experience Vault shows that a CV tool can make every sentence traceable to evidence by keeping counting and authorisation in code and using models only to read and word. Next steps are testing on real CVs with permission, timing the import-to-CV task with users, and completing the human evaluation.
+
+\section*{AI Tool Declaration}
+\small We used Claude (Anthropic) to help structure and draft this paper and to help write and review parts of the code, tests and evaluation scripts. We reviewed, edited and tested the output. The deployed product calls Groq-hosted and Google Gemini models at run time.
+
+\balance
+\begin{thebibliography}{9}\small
+\bibitem{jsonresume} JSON Resume, ``JSON Resume schema,'' https://jsonresume.org.
+\bibitem{rrf} G.~V. Cormack, C.~L.~A. Clarke, and S.~Buettcher, ``Reciprocal rank fusion outperforms Condorcet and individual rank learning methods,'' in \emph{Proc.\ 32nd ACM SIGIR}, 2009, pp.~758--759.
+\bibitem{bge} S.~Xiao \emph{et al.}, ``C-Pack: Packaged resources to advance general Chinese embedding,'' arXiv:2309.07597, 2023.
+\bibitem{lost} N.~F. Liu \emph{et al.}, ``Lost in the middle: How language models use long contexts,'' \emph{Trans.\ ACL}, vol.~12, pp.~157--173, 2024.
+\bibitem{true} O.~Honovich \emph{et al.}, ``TRUE: Re-evaluating factual consistency evaluation,'' in \emph{Proc.\ NAACL}, 2022.
+\bibitem{gao} T.~Gao, H.~Yen, J.~Yu, and D.~Chen, ``Enabling large language models to generate text with citations,'' in \emph{Proc.\ EMNLP}, 2023, pp.~6465--6488.
+\bibitem{react} S.~Yao \emph{et al.}, ``ReAct: Synergizing reasoning and acting in language models,'' in \emph{Proc.\ ICLR}, 2023.
+\bibitem{ragas} S.~Es, J.~James, L.~Espinosa Anke, and S.~Schockaert, ``RAGAs: Automated evaluation of retrieval augmented generation,'' in \emph{Proc.\ EACL (System Demonstrations)}, 2024, pp.~150--159.
+\bibitem{bias} K.~Wilson and A.~Caliskan, ``Gender, race, and intersectional bias in resume screening via language model retrieval,'' in \emph{Proc.\ AAAI/ACM AIES}, vol.~7, 2024, pp.~1578--1590.
+\end{thebibliography}
+\end{document}
