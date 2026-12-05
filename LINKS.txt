@@ -1,0 +1,7 @@
+Experience Vault - AI-4009 Generative AI, Assignment 4 (Pure Product)
+Team: Eman Ul Huda (23i-2559), Maryam Fatima (23i-0788), Iman Suleman (23i-0618)
+Supervisor: Dr. Akhtar Jamil
+
+GitHub repository: https://github.com/Maryam-Faatima/Experience-Vault
+Live app (frontend): https://experience-vault-seven.vercel.app/
+Live API (backend): https://experience-vault.onrender.com  (health check: /health)

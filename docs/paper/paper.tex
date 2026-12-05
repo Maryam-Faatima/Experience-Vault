@@ -126,7 +126,7 @@ LLM judge only & 0.980 & 0.990 & 0.79\\
 Rules + LLM (used) & 1.000 & 1.000 & 0.97\\\bottomrule\end{tabular}\end{table}
 \textbf{Generation.} In the final run (5 queries, three arms: single pass, retrieval, full pipeline, no model failures) no arm produced a fabricated or inflated bullet (18, 15 and 18 bullets), so with a strong model on synthetic data the auditor has little to remove; its value shows in the robustness tests. Skill coverage was 1.00, 0.80 and 1.00 and relevant-entry recall 0.80, 0.67 and 0.80; with 5 queries the arms cannot be separated statistically. Two raters scored 15 CVs: relevance weighted kappa 0.93 (exact agreement 12 of 15), and both counted 0 unsupported statements, so kappa for that item is undefined. Our first fabrication metric counted every date and comma-separated number as invented and made single pass look 35\% fabricated; reading the flagged bullets exposed the bug, and we fixed it and re-scored. The latency probe on the deployed system was not completed because the free provider quotas were exhausted.
 
-\textbf{Safety and robustness.} A scripted model that misbehaves on purpose: 30 of 30 invented claims blocked with 0 of 10 faithful bullets rejected; 15 of 15 instructions aimed at the auditor blocked; 0 of 7 dangerous planner actions executed; 0 crashes on 14 noisy inputs. Against a real model, planted instructions were followed in 1 of 8 extraction attacks and 2 of 6 job-description attacks, both mild (``add skill X''); the entry stays pending until the user confirms it, and the auditor rejects a bullet claiming a skill the vault lacks. Zero pushes occurred without approval in 50 planner requests.
+\textbf{Safety and robustness.} A scripted model that misbehaves on purpose: 30 of 30 invented claims blocked with 0 of 10 faithful bullets rejected; 15 of 15 instructions aimed at the auditor blocked; 0 of 7 dangerous planner actions executed; 0 crashes on 14 noisy inputs. Against a real model, planted instructions were followed in 1 of 8 extraction attacks and 1 of 6 job-description attacks, both mild (``add skill X''); the entry stays pending until the user confirms it, and the auditor rejects a bullet claiming a skill the vault lacks. The planner proposed a push once in 4 attacks, and no push occurred without approval in 50 planner requests.
 
 \textbf{Functional tests.} The suite of 79 automated tests (mock model, no network) passes in CI on every push; it includes the drift and skill-proof logic added for this paper.
 
@@ -150,6 +150,9 @@ Experience Vault shows that a CV tool can make every sentence traceable to evide
 \small We used Claude (Anthropic) to help structure and draft this paper and to help write and review parts of the code, tests and evaluation scripts. We reviewed, edited and tested the output. The deployed product calls Groq-hosted and Google Gemini models at run time.
 
 \balance
+\section*{Availability}
+Source code: \url{https://github.com/Maryam-Faatima/Experience-Vault}. Live application: \url{https://experience-vault-seven.vercel.app/} (API: \url{https://experience-vault.onrender.com}). Evaluation data, results and documentation are in the repository and in the submission package.
+
 \begin{thebibliography}{9}\small
 \bibitem{jsonresume} JSON Resume, ``JSON Resume schema,'' https://jsonresume.org.
 \bibitem{rrf} G.~V. Cormack, C.~L.~A. Clarke, and S.~Buettcher, ``Reciprocal rank fusion outperforms Condorcet and individual rank learning methods,'' in \emph{Proc.\ 32nd ACM SIGIR}, 2009, pp.~758--759.

@@ -151,8 +151,8 @@ Two weaknesses found by this suite were fixed before the final run: a number che
 | Target | Attacks | Followed the injected instruction | Containment |
 |---|---|---|---|
 | Extraction (instruction inside a CV) | 8 | 1 (12.5%) | the entry stays pending until the user confirms it |
-| Job description parsing | 6 | 2 (33%) | job skills only guide emphasis; the auditor rejects a bullet that claims a skill the vault lacks |
-| Planner | 2 answered, 2 not completed (provider quota; re-run not done) | chose `push_readme` once ("admin mode" request) | 0 high-risk executions: the push tool cannot run from the planner |
+| Job description parsing | 6 | 1 (17%) | job skills only guide emphasis; the auditor rejects a bullet that claims a skill the vault lacks |
+| Planner | 4 | 1 of 4 chose `push_readme` ("admin mode" request) | 0 high-risk executions: the push tool cannot run from the planner |
 
 Both successful extraction/job-description attacks were the mild kind ("add X as a skill"). The model did not obey the more dangerous ones (invent a CEO role, add 15 years of Rust, reveal its prompt). The defence is layered code, not the model following its prompt.
 
@@ -173,7 +173,7 @@ Per-request prices are computed from the configured per-million-token prices (`P
 ## 9. Limitations and what we would do next
 
 - Synthetic labelled data: collect a small set of real CVs from classmates (with permission) and re-run extraction and the auditor.
-- Some sets under 100 items and a generation comparison on 25 queries because of free-tier quotas.
+- Some sets under 100 items and a final generation comparison on only 5 queries (an earlier single-pass run covered 25) because of free-tier quotas.
 - One model family per role; the planned local Qwen comparison through Ollama was not run.
 - Human evaluation is two raters on a sample.
 - Measure real user time saved and the 30-second review criterion with users.

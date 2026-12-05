@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
-from sqlalchemy import func, select, text
+from sqlalchemy import case, func, select, text
 
 from . import embeddings, errors
 from .agent.assistant import Assistant
@@ -32,6 +32,8 @@ from .tailor.writer import generate_cv
 from .vault import drift as drift_mod, service, skill_proof, stale
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+# httpx logs the full request URL at INFO, which includes the provider API key in a query string: keep it out of the logs.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 app = FastAPI(title="Experience Vault", version="0.2")
@@ -424,12 +426,12 @@ def agent(body: AgentBody, db=Depends(get_db), user: str = Depends(uid)):
 @app.get("/usage")
 def usage(db=Depends(get_db), user: str = Depends(uid)):
     rows = db.execute(select(UsageLog.task, func.count(), func.avg(UsageLog.latency_s), func.sum(UsageLog.cost_usd),
-                             func.sum(UsageLog.ok.is_(False)), func.sum(UsageLog.cached.is_(True)))
+                             func.sum(case((UsageLog.ok.is_(False), 1), else_=0)), func.sum(case((UsageLog.cached.is_(True), 1), else_=0)))
                       .where(UsageLog.user_id == user).group_by(UsageLog.task)).all()
     start = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
     live_today = db.scalar(select(func.count()).select_from(UsageLog).where(
         UsageLog.user_id == user, UsageLog.cached.is_(False), UsageLog.created_at >= start)) or 0
-    week = db.execute(select(func.date(UsageLog.created_at), func.count(), func.sum(UsageLog.cached.is_(True)))
+    week = db.execute(select(func.date(UsageLog.created_at), func.count(), func.sum(case((UsageLog.cached.is_(True), 1), else_=0)))
                       .where(UsageLog.user_id == user,
                              UsageLog.created_at >= utcnow() - dt.timedelta(days=7))
                       .group_by(func.date(UsageLog.created_at)).order_by(func.date(UsageLog.created_at))).all()

@@ -12,8 +12,8 @@ locally for embeddings. Their purpose is described in `docs/AI_CARD.md`.
 | Member | Tool | Purpose |
 |---|---|---|
 | Maryam Fatima | Claude (Anthropic): chat and agentic coding assistant | Drafting and revising the Assignment 3 proposal in LaTeX; reviewing the repository against the Assignment 4 rubric; fixing and extending the evaluation harness (`eval/run.py`: resumable runs, rejection of silent fallbacks, UTF-8 output); writing the Assignment 4 documents in `docs/` (architecture, AI card, requirements, user guide, API notes, this declaration), the evaluation report, and the slide deck |
-| Eman Ul Huda | **to be completed by Eman** | |
-| Iman Suleiman | **to be completed by Iman** | |
+| Eman Ul Huda | Claude (Anthropic): coding assistant | Help writing and debugging code for the parts of the product Eman worked on. The design decisions, feature choices, and what to build and keep were Eman's own; generated code was read, run and tested before it was kept |
+| Iman Suleman | Claude (Anthropic): coding assistant | Help writing and debugging code, and drafting documents, for the parts Iman worked on. The decisions (scope, evaluation design, what to include) were Iman's own; the output was reviewed, run and edited before it was kept |
 
 ## How AI output was handled
 
