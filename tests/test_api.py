@@ -64,3 +64,15 @@ def test_github_push_errors_are_explained():
     assert explain(httpx.Response(401, request=req), "update", "jane", "jane", False).code == "github_token_missing"
     assert explain(httpx.Response(403, request=req), "update", "jane", "jane", True).code == "github_forbidden"
     assert explain(httpx.Response(404, request=req), "update", "jane", "jane", True).code == "github_repo_not_found"
+
+
+def test_delete_entry_and_other_users_cannot(db, mock_llm):
+    c = TestClient(app)
+    mock_llm.handler = lambda s, p: {"entries": [{"title": "Smart Parking API", "kind": "project", "start": "2023-01",
+                                                  "end": "2023-06", "description": "REST API", "span": "Built a REST API"}]}
+    r = c.post("/import/text", json={"name": "cv", "text": CV, "kind": "cv"}, headers={"X-User-Id": "t2"})
+    eid = r.json()["entries"][0]["entry_id"]
+    assert c.delete(f"/entries/{eid}", headers={"X-User-Id": "other"}).status_code == 404
+    assert c.delete(f"/entries/{eid}", headers={"X-User-Id": "t2"}).json() == {"deleted": True}
+    assert c.get("/entries", headers={"X-User-Id": "t2"}).json() == []
+    assert c.delete(f"/entries/{eid}", headers={"X-User-Id": "t2"}).status_code == 404

@@ -255,3 +255,6 @@ input[type="file"] { padding: 7px; }
 /* The whole entry row opens the editor, not only the Edit button. */
 .entries .entry-row { cursor: pointer; border-radius: 10px; transition: background 0.15s; }
 .entries .entry-row:hover { background: rgba(255, 255, 255, 0.04); }
+
+.btn.danger { color: #ff8a8a; }
+.btn.danger:hover { background: rgba(255,90,90,0.12); }

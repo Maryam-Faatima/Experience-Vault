@@ -152,6 +152,15 @@ def patch_entry(entry_id: int, fields: dict, db=Depends(get_db), user: str = Dep
         raise _not_found("Entry")
 
 
+@app.delete("/entries/{entry_id}")
+def remove_entry(entry_id: int, db=Depends(get_db), user: str = Depends(uid)):
+    try:
+        service.delete_entry(db, user, entry_id)
+    except KeyError:
+        raise _not_found("Entry")
+    return {"deleted": True}
+
+
 @app.post("/entries/{entry_id}/confirm")
 def confirm(entry_id: int, db=Depends(get_db), user: str = Depends(uid)):
     try:

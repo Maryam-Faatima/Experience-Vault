@@ -108,6 +108,19 @@ def update_entry(db, user_id: str, entry_id: int, fields: dict) -> Entry:
     return e
 
 
+def delete_entry(db, user_id: str, entry_id: int) -> None:
+    """Remove one entry with its evidence links and any conflicts that mention it."""
+    e = db.get(Entry, entry_id)
+    if not e or e.user_id != user_id:
+        raise KeyError(entry_id)
+    title = e.title
+    db.execute(delete(Conflict).where((Conflict.entry_id == entry_id) | (Conflict.other_entry_id == entry_id)))
+    db.execute(delete(EvidenceLink).where(EvidenceLink.entry_id == entry_id))
+    db.delete(e)
+    audit(db, user_id, "user", "entry_deleted", entry_id=entry_id, title=title)
+    db.commit()
+
+
 def _user_source(db, user_id: str) -> Source:
     s = db.scalar(select(Source).where(Source.user_id == user_id, Source.kind == "text", Source.name == "user edits"))
     return s or add_source(db, user_id, "text", "user edits", "manual edits")

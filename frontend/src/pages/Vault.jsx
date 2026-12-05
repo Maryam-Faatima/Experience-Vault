@@ -11,7 +11,7 @@ const sectionOf = (e) => (e.kind === 'other' ? (e.section || 'Other') : KIND_LAB
 
 const FIELDS = ['title', 'section', 'role', 'organisation', 'start', 'end', 'url']
 
-function EntryEditor({ entry, onSaved, onCancel }) {
+function EntryEditor({ entry, onSaved, onCancel, onDelete }) {
   const draftKey = `vault:edit:${entry.id}`
   const [form, setForm] = usePersistentState(draftKey, () => ({ ...entry, tech_stack: (entry.tech_stack || []).join(', ') }))
   const [busy, setBusy] = useState(false)
@@ -49,6 +49,7 @@ function EntryEditor({ entry, onSaved, onCancel }) {
           {entry.status === 'confirmed' ? 'Save changes' : 'Save and confirm'}
         </button>
         <button className="btn btn-ghost" onClick={() => { clearDraft(draftKey); onCancel() }}>Cancel</button>
+        {onDelete && <button className="btn btn-ghost danger" style={{ marginLeft: 'auto' }} disabled={busy} onClick={onDelete}>Delete entry</button>}
       </div>
     </div>
   )
@@ -163,7 +164,8 @@ export default function Vault() {
                     )}
                     <button className="btn btn-ghost" onClick={(ev) => { ev.stopPropagation(); setOpen(open === e.id ? null : e.id) }}>{open === e.id ? 'Close' : 'Edit'}</button>
                   </div>
-                  {open === e.id && <EntryEditor entry={e} onSaved={() => { setOpen(null); load() }} onCancel={() => setOpen(null)} />}
+                  {open === e.id && <EntryEditor entry={e} onSaved={() => { setOpen(null); load() }} onCancel={() => setOpen(null)}
+                    onDelete={() => { if (window.confirm(`Delete "${e.title}"? This cannot be undone.`)) { clearDraft(`vault:edit:${e.id}`); setOpen(null); act(() => api.del(`/entries/${e.id}`)) } }} />}
                 </li>
               ))}
             </ul>
