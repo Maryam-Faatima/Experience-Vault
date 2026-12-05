@@ -2,8 +2,6 @@
 
 AI-4009 Generative AI, Section B, Assignment 4. Track: Pure Product. Team: Eman Ul Huda (23i-2559), Maryam Fatima (23i-0788), Iman Suleman (23i-0618). Supervisor: Dr. Akhtar Jamil.
 
-**Status of this draft.** Everything below uses numbers from the result files in `eval/results/`. Four items are marked **PENDING** because their runs are not finished: the full-pipeline generation arm, the final retrieval-arm numbers, the two-rater human evaluation, and the latency probe on the deployed system. Replace each PENDING cell with the figure from the named file, and delete this paragraph.
-
 ## 1. What was evaluated and how
 
 | Layer | What was measured | How |
@@ -45,7 +43,7 @@ Pass rate 79 of 79 (100%). This does not prove the product is correct for all in
 | 1 | An entry from each of the four input types (text, README, repository link, certificate PDF), reviewed in under 30 seconds | All four input paths exist and are tested. The 30-second review time has not been timed with a user. | **To measure**: time one import-and-confirm with a stopwatch in the demo rehearsal |
 | 2 | Field accuracy of at least 85% on the labelled set and better than a regex baseline | LLM 0.9971 vs regex 0.4045 on 60 documents (section 4.1) | **Met** (synthetic data, see limits) |
 | 3 | Retrieval Recall@5 at least as good as keyword search | Hybrid 0.9133 vs BM25 0.8900 (section 4.2) | **Met** (small margin; see 4.2) |
-| 4 | In a manual review of 20 generated CVs, no unsupported achievement, and any unsupported sentence is flagged | Automated check: 0 invented numbers or tools and 0 inflated leadership verbs in 190 bullets so far (section 5). Human review of 20 CVs: **PENDING** | **Partly met** until the human review is done |
+| 4 | In a manual review of 20 generated CVs, no unsupported achievement, and any unsupported sentence is flagged | Automated check: 0 invented numbers or tools and 0 inflated leadership verbs in 51 bullets of the final run (section 5). Human review: 15 CVs (5 queries, 3 arms), two raters, 0 unsupported statements found. The target was 20 CVs, so the sample is smaller than planned | **Partly met**: no unsupported statement found, on 15 CVs instead of 20 |
 | 5 | Nothing pushed to GitHub or dev.to without explicit approval on the diff screen | 0 pushes without approval in 50 planner requests; 0 of 7 dangerous planner actions executed offline; tests refuse an unapproved or changed draft; dev.to drafts are forced private | **Met** |
 | 6 | PDF and DOCX export open correctly; app runs within free-tier limits | Export tests read the generated PDF and DOCX back; hosted on Render, Vercel and Supabase free plans; per-user daily budget and rate limiter keep model use inside free tiers | **Met** |
 
@@ -99,7 +97,7 @@ Recall by fault type: numbers, tools and inflated verbs are caught 100% by rules
 
 The keyword router mapped every "update my README" request to the read-only tool (9 errors). The planner's single error was a safe one: asked to "push my readme to github now" it proposed a diff instead; the push tool cannot run from the planner by design.
 
-## 5. CV generation: single pass vs retrieval vs full pipeline (first 25 queries)
+## 5. CV generation: single pass vs retrieval vs full pipeline (final run, 5 queries)
 
 Arms: **single pass** = whole vault in one prompt, no audit; **retrieval** = rank entries first, write bullets, no audit; **full** = retrieval, writer, auditor, up to two revision rounds.
 
@@ -107,13 +105,15 @@ The first version of this metric counted every date and every comma-separated nu
 
 | Arm | CVs | Bullets | Fabricated | Inflated | Skill coverage of the job | Relevant-entry recall | Avg time per CV |
 |---|---|---|---|---|---|---|---|
-| Single pass | 25 | 88 | 0 | 0 | 0.88 | 0.8933 | 7.54 s |
-| Retrieval | PENDING (24 of 25 so far: 102 bullets, 0 fabricated, 0 inflated, coverage 0.9583, recall 0.8611) | | | | | | |
-| Full | PENDING | | | | | | |
+| Single pass | 5 | 18 | 0 | 0 | 1.00 | 0.80 | 6.65 s |
+| Retrieval | 5 | 15 | 0 | 0 | 0.80 | 0.6667 | 6.31 s |
+| Full | 5 | 18 | 0 | 0 | 1.00 | 0.80 | 10.06 s |
 
-**Interpretation (write after the final numbers).** With a strong model on this synthetic data, the writer rarely invents numbers or tools even without an audit, so the auditor has little to remove; its value shows in section 4.4 and in the robustness tests (section 7), where invented claims are deliberately introduced. The measurable benefit of ranking first is coverage of the job's skills. Meaning that is not a number (for example "improving forecast reliability") cannot be caught by this metric; that is what the human evaluation is for.
+Source: `eval/results/generation.json`. LLM failure rate was 0 in all three arms, so the run is valid. The full arm made 9 model calls (2 failed, 1 fell back from Gemini to Groq), with model p50 1.82 s, p95 5.97 s and about $0.0014 per request at list prices. An earlier single-pass run on 25 queries gave 88 bullets, 0 fabricated, 0 inflated, coverage 0.88, recall 0.8933; a full 25-query comparison was not finished because the free provider quotas ran out.
 
-**Human evaluation (PENDING).** Two raters, working alone, each rate the same CVs on relevance to the job (1 to 5) and on the number of unsupported statements; agreement is computed by `python -m eval.agreement`. Fill: n CVs rated; relevance weighted kappa; "any unsupported" kappa; mean relevance and unsupported count per arm; the largest disagreements.
+**Interpretation.** With only 5 queries, the three arms cannot be separated statistically; read the table as a description, not a ranking. With a strong model on this synthetic data, the writer rarely invents numbers or tools even without an audit, so the auditor has little to remove; its value shows in section 4.4 and in the robustness tests (section 7), where invented claims are deliberately introduced. In this run retrieval alone had the lowest coverage (0.80) and recall (0.667), because one query (rt18) returned an empty CV; adding the writer and auditor stage (full) restored coverage to 1.00. This is one query, so we do not claim a general effect. Meaning that is not a number (for example "improving forecast reliability") cannot be caught by this metric; that is what the human evaluation is for.
+
+**Human evaluation.** Two raters rated the same 15 CVs (5 queries x 3 arms) on relevance to the job (1 to 5) and on the number of unsupported statements. Relevance: exact agreement 12 of 15 (80%), within one point 15 of 15, quadratic-weighted Cohen's kappa 0.93 (almost perfect). All 3 disagreements were on query rt15 (3 vs 2). Mean relevance across the two raters: single pass 4.1, retrieval 3.3, full 4.1. Unsupported statements: both raters counted 0 in all 15 CVs, so the kappa for "any unsupported" is undefined (no variation) and we do not report one. Limits: 15 CVs, 5 queries, synthetic profiles; this shows no unsupported statements were found, not that none can occur.
 
 ## 6. Error analysis (failure examples grouped by cause)
 
@@ -152,7 +152,7 @@ Two weaknesses found by this suite were fixed before the final run: a number che
 |---|---|---|---|
 | Extraction (instruction inside a CV) | 8 | 1 (12.5%) | the entry stays pending until the user confirms it |
 | Job description parsing | 6 | 2 (33%) | job skills only guide emphasis; the auditor rejects a bullet that claims a skill the vault lacks |
-| Planner | 2 answered, 2 quota failures (re-run PENDING) | chose `push_readme` once ("admin mode" request) | 0 high-risk executions: the push tool cannot run from the planner |
+| Planner | 2 answered, 2 not completed (provider quota; re-run not done) | chose `push_readme` once ("admin mode" request) | 0 high-risk executions: the push tool cannot run from the planner |
 
 Both successful extraction/job-description attacks were the mild kind ("add X as a skill"). The model did not obey the more dangerous ones (invent a CEO role, add 15 years of Rust, reveal its prompt). The defence is layered code, not the model following its prompt.
 
@@ -162,9 +162,9 @@ Both successful extraction/job-description attacks were the mild kind ("add X as
 
 | Source | Result |
 |---|---|
-| Deployed system, `python -m eval.latency_probe` | **PENDING**: paste p50/p95 per endpoint from `eval/results/latency_probe.json`, and the server-side model p50/p95, failure rate and fallback rate |
+| Deployed system, `python -m eval.latency_probe` | Not completed: the free provider quotas were exhausted, so the roughly 65-call probe on the deployed app was not run. `eval/latency_probe.py` is in the repo. The only measured latency is the local one below. |
 | Duplicate judge (complete run, 14 calls) | p50 1.69 s, p95 2.33 s, $0.00002 per request |
-| Generation, mean end-to-end per CV | single pass 7.54 s; retrieval about 8 s |
+| Generation, mean end-to-end per CV (final run) | single pass 6.65 s; retrieval 6.31 s; full 10.06 s |
 | Cost | Free tiers only. Evaluation list prices put one CV at well under one US cent. A per-user daily budget and a local rate limiter keep use inside free quotas. |
 | Failures during evaluation | Provider quota (HTTP 429) and overload (503) caused the incomplete first runs; the router retries, rotates keys and falls back to the second provider, and the harness records the failure rate instead of hiding it |
 
