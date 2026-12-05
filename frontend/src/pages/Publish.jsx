@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import usePersistentState from '../hooks/usePersistentState.js'
 import { api } from '../api/client.js'
 import ErrorNotice from '../components/ErrorNotice.jsx'
 import { Empty, Field, Panel } from '../components/ui.jsx'
@@ -6,9 +7,9 @@ import { Empty, Field, Panel } from '../components/ui.jsx'
 const PLATFORMS = [['linkedin', 'LinkedIn'], ['rozee', 'Rozee.pk']]
 
 function PlatformText() {
-  const [platform, setPlatform] = useState('linkedin')
-  const [current, setCurrent] = useState('')
-  const [res, setRes] = useState(null)
+  const [platform, setPlatform] = usePersistentState('publish:platform', 'linkedin')
+  const [current, setCurrent] = usePersistentState('publish:current', '')
+  const [res, setRes] = usePersistentState('publish:res', null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [copied, setCopied] = useState(false)
@@ -67,9 +68,9 @@ function PlatformText() {
 
 function DevTo() {
   const [entries, setEntries] = useState([])
-  const [entryId, setEntryId] = useState('')
-  const [items, setItems] = useState([])
-  const [dropped, setDropped] = useState([])
+  const [entryId, setEntryId] = usePersistentState('devto:entry', '')
+  const [items, setItems] = usePersistentState('devto:items', [])
+  const [dropped, setDropped] = usePersistentState('devto:dropped', [])
   const [token, setToken] = useState('')
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
