@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import usePersistentState from '../hooks/usePersistentState.js'
 import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api/client.js'
 import ErrorNotice from '../components/ErrorNotice.jsx'
@@ -41,14 +42,14 @@ function Result({ res }) {
 
 export default function Import() {
   const [file, setFile] = useState(null)
-  const [kind, setKind] = useState('cv')
-  const [text, setText] = useState('')
-  const [gh, setGh] = useState('')
-  const [limit, setLimit] = useState(8)
+  const [kind, setKind] = usePersistentState('import:kind', 'cv')
+  const [text, setText] = usePersistentState('import:text', '')
+  const [gh, setGh] = usePersistentState('import:gh', '')
+  const [limit, setLimit] = usePersistentState('import:limit', 8)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState(null)
-  const [res, setRes] = useState(null)
-  const [last, setLast] = useState(null)
+  const [res, setRes] = usePersistentState('import:res', null)
+  const [last, setLast] = usePersistentState('import:last', null)
 
   const run = async (label, fn) => {
     setBusy(label)
