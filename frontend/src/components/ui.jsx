@@ -73,7 +73,7 @@ export function Spinner({ label = 'Working' }) {
 }
 
 export const KIND_COLOR = {
-  project: 'var(--mint)', work: 'var(--violet)', education: 'var(--sky)', certificate: 'var(--orange)', other: 'var(--muted)',
+  project: 'var(--mint)', work: 'var(--violet)', education: 'var(--sky)', certificate: 'var(--orange)', award: 'var(--orange)', other: 'var(--muted)',
 }
 
 export function KindDot({ kind }) {

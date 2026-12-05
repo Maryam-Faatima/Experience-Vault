@@ -121,6 +121,20 @@ export default function TailorCV() {
                   ))}
                 </div>
               )}
+              {cv.awards?.length > 0 && (
+                <div className="cv-block"><h3>Honors and Awards</h3>
+                  {cv.awards.map((e) => (
+                    <p key={e.entry_id}><strong>{e.title}</strong>{e.organisation ? `, ${e.organisation}` : ''}{e.start ? ` (${e.start})` : ''}</p>
+                  ))}
+                </div>
+              )}
+              {(cv.extra_sections || []).map((sec) => (
+                <div className="cv-block" key={sec.heading}><h3>{sec.heading}</h3>
+                  {sec.items.map((e) => (
+                    <p key={e.entry_id}>{e.title.trim().toLowerCase() !== sec.heading.trim().toLowerCase() && <strong>{e.title} </strong>}{e.description}</p>
+                  ))}
+                </div>
+              ))}
               {cv.gaps?.length > 0 && <div className="notice notice-warn"><strong>The job asks for skills your vault does not show: </strong>{cv.gaps.join(', ')}</div>}
               {cv.warnings?.length > 0 && (
                 <div className="notice notice-warn">

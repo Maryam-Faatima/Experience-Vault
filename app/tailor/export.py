@@ -1,6 +1,6 @@
 """CV export to DOCX and PDF from an audited CV result (only supported bullets are included).
 
-Layout, top to bottom: name, contact line, summary, skills, experience, projects, education, certificates.
+Layout, top to bottom: name, contact line, summary, skills, experience, projects, education, certificates, honors and awards.
 Old saved CV versions that have no education/certificates/skills keys still export (missing keys are skipped).
 """
 from __future__ import annotations
@@ -77,7 +77,7 @@ def to_docx(name: str, cv: dict, profile: dict | None = None) -> bytes:
                 p.add_run("  " + detail)
             for b in s.get("bullets", []):
                 d.add_paragraph(b, style="List Bullet")
-    for heading, key in (("Education", "education"), ("Certificates", "certificates")):
+    for heading, key in (("Education", "education"), ("Certificates", "certificates"), ("Honors and Awards", "awards")):
         if cv.get(key):
             d.add_heading(heading, 1)
             for s in cv[key]:
@@ -86,6 +86,17 @@ def to_docx(name: str, cv: dict, profile: dict | None = None) -> bytes:
                 p.add_run(title).bold = True
                 if detail:
                     p.add_run("  " + detail)
+    for sec in cv.get("extra_sections") or []:
+        d.add_heading(sec["heading"], 1)
+        for s in sec["items"]:
+            title, detail = _head(s)
+            if title.strip().lower() != sec["heading"].strip().lower():
+                p = d.add_paragraph()
+                p.add_run(title).bold = True
+                if detail:
+                    p.add_run("  " + detail)
+            if s.get("description"):
+                d.add_paragraph(s["description"])
     buf = io.BytesIO()
     d.save(buf)
     return buf.getvalue()
@@ -135,10 +146,18 @@ def to_pdf(name: str, cv: dict, profile: dict | None = None) -> bytes:
                 flow.append(ListFlowable([ListItem(Paragraph(escape(b), body)) for b in s["bullets"]],
                                          bulletType="bullet", leftIndent=14))
             flow.append(Spacer(1, 5))
-    for head, key in (("Education", "education"), ("Certificates", "certificates")):
+    for head, key in (("Education", "education"), ("Certificates", "certificates"), ("Honors and Awards", "awards")):
         if cv.get(key):
             flow += heading(head)
             for s in cv[key]:
                 flow += [entry_head(s), Spacer(1, 3)]
+    for sec in cv.get("extra_sections") or []:
+        flow += heading(sec["heading"])
+        for s in sec["items"]:
+            if _head(s)[0].strip().lower() != sec["heading"].strip().lower():
+                flow.append(entry_head(s))
+            if s.get("description"):
+                flow.append(Paragraph(escape(s["description"]), body))
+            flow.append(Spacer(1, 3))
     doc.build(flow)
     return buf.getvalue()

@@ -6,7 +6,7 @@ AI-4009 Generative AI, Section B, Assignment 4. Track: Pure Product. Team: Eman 
 
 | Layer | What was measured | How |
 |---|---|---|
-| Functional | The product does what its requirements say | 79 automated tests (mock model, no network), run in CI on every push |
+| Functional | The product does what its requirements say | 81 automated tests (mock model, no network), run in CI on every push |
 | AI components | Each model-based component against a simple baseline | Labelled sets in `eval/data/`, one runner `python -m eval.run`, results in `eval/results/` |
 | Safety and robustness | Whether code guards hold when the model misbehaves or is attacked | `python -m eval.robustness` (offline) and `--live` (real model) |
 | Human judgement | Relevance of generated CVs and unsupported statements | Two raters, agreement by Cohen's kappa (`python -m eval.agreement`) |
@@ -34,7 +34,7 @@ Setup for AI results: embeddings `BAAI/bge-small-en-v1.5`, primary model Groq `o
 | Evaluation tooling | 4 | kappa formula, percentile calculation |
 | **Total** | **79** | **79 passed, 0 failed** |
 
-Pass rate 79 of 79 (100%). This does not prove the product is correct for all inputs; it shows the specified behaviours hold on the tested cases.
+Pass rate 81 of 81 (100%). This does not prove the product is correct for all inputs; it shows the specified behaviours hold on the tested cases.
 
 ## 3. Acceptance criteria from the approved proposal
 
@@ -57,6 +57,8 @@ Pass rate 79 of 79 (100%). This does not prove the product is correct for all in
 | LLM extractor with code checks | **0.9971** | **1.0** | schema-valid 100%; per field: role 0.9333, technologies 0.999, all others 1.0 |
 
 The LLM extractor makes 3 field errors in 60 documents (section 6). The result is close to ceiling because the test documents follow a few layouts; it demonstrates the gap to the baseline, not accuracy on messy real CVs.
+
+**Prompt change after the evaluation.** On 6 December 2026, a manual test of the live app with a real CV showed that the extraction prompt returned the jobs but skipped some projects. The prompt was extended with an explicit instruction to return one entry for every job, project, degree, certificate, honor or award, leadership role, volunteering item and publication in every section (a new entry kind, award, was added for honors). The numbers in this section were measured with the earlier prompt version. The extraction evaluation was not re-run with the new prompt because of the free-tier quotas, so these results do not cover it. Every model call is logged with its prompt version, so the two versions can be told apart in `/observability`.
 
 ### 4.2 Retrieval (50 queries; relevant entries per query: 3)
 
@@ -179,6 +181,7 @@ Per-request prices are computed from the configured per-million-token prices (`P
 - Some sets under 100 items and a final generation comparison on only 5 queries (an earlier single-pass run covered 25) because of free-tier quotas.
 - One model family per role; the planned local Qwen comparison through Ollama was not run.
 - Human evaluation is two raters on a sample.
+- The extraction prompt was changed after the evaluation (section 4.1) and the extraction evaluation was not re-run with it.
 - Measure real user time saved and the 30-second review criterion with users.
 
 ## 10. How to reproduce

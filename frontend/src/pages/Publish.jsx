@@ -79,7 +79,7 @@ function DevTo() {
   const load = useCallback(async () => {
     try {
       const [e, a] = await Promise.all([api.get('/entries'), api.get('/approvals')])
-      setEntries(e.filter((x) => x.status === 'confirmed' && x.kind !== 'education' && x.kind !== 'certificate'))
+      setEntries(e.filter((x) => x.status === 'confirmed' && x.kind !== 'education' && x.kind !== 'certificate' && x.kind !== 'award'))
       setItems(a.filter((r) => r.action === 'publish_devto_draft'))
     } catch (err) { setError(err) }
   }, [])

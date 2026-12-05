@@ -3,7 +3,7 @@
 
 The figures below are screenshots taken on 6 December 2026. Figures 1 and 2 support the test and pipeline results in section 2; Figures 3 to 5 show the deployed product at the public link.
 
-![Test run on the full test suite (`python -m pytest -q tests`): 79 passed, 0 failed, 3 deprecation warnings, 64 seconds.](evidence/05_pytest_79_passed.png)
+![Test run on the full test suite (`python -m pytest -q tests`): 81 passed, 0 failed, 3 deprecation warnings, 53 seconds.](evidence/05_pytest_81_passed.png)
 
 ![GitHub Actions: the CI workflow on `main` and on the evaluation branch, all runs passing (latest shown: run 16 on `main`, 2 min 9 s).](evidence/01_ci_runs.png)
 

@@ -4,7 +4,12 @@ import { api } from '../api/client.js'
 import ErrorNotice from '../components/ErrorNotice.jsx'
 import { Empty, Field, KindDot, Panel, Spinner } from '../components/ui.jsx'
 
-const FIELDS = ['title', 'role', 'organisation', 'start', 'end', 'url']
+const KIND_LABEL = { work: 'Experience', project: 'Projects', education: 'Education', certificate: 'Certificates', award: 'Honors' }
+const KIND_ORDER = ['Experience', 'Projects', 'Education', 'Certificates', 'Honors']
+// One tab per section the person's own CV has: the standard ones that have entries, then their own headings (Languages, Interests...).
+const sectionOf = (e) => (e.kind === 'other' ? (e.section || 'Other') : KIND_LABEL[e.kind] || 'Other')
+
+const FIELDS = ['title', 'section', 'role', 'organisation', 'start', 'end', 'url']
 
 function EntryEditor({ entry, onSaved, onCancel }) {
   const draftKey = `vault:edit:${entry.id}`
@@ -52,6 +57,7 @@ function EntryEditor({ entry, onSaved, onCancel }) {
 export default function Vault() {
   const [tab, setTab] = usePersistentState('vault:tab', 'pending')
   const [entries, setEntries] = useState(null)
+  const [section, setSection] = usePersistentState('vault:section', 'all')
   const [conflicts, setConflicts] = useState([])
   const [open, setOpen] = usePersistentState('vault:open', null)
   const [error, setError] = useState(null)
@@ -71,7 +77,19 @@ export default function Vault() {
     try { await fn(); await load() } catch (e) { setError(e) }
   }
   if (!entries && !error) return <Spinner label="Loading entries" />
-  const list = (entries || []).filter((e) => tab === 'all' || e.status === tab)
+  const statusOk = (e) => tab === 'all' || e.status === tab
+  const inSection = (e) => section === 'all' || section === 'skills' || sectionOf(e) === section
+  const list = (entries || []).filter((e) => statusOk(e) && inSection(e))
+  const names = [...new Set((entries || []).map(sectionOf))]
+  const sectionNames = [...KIND_ORDER.filter((n) => names.includes(n)), ...names.filter((n) => !KIND_ORDER.includes(n))]
+  const countOf = (n) => (entries || []).filter((e) => sectionOf(e) === n).length
+  const skillMap = {}
+  ;(entries || []).filter(statusOk).forEach((e) => (e.tech_stack || []).forEach((t) => {
+    const key = t.trim().toLowerCase()
+    if (!key) return
+    ;(skillMap[key] ||= { name: t.trim(), from: [] }).from.push(e.title)
+  }))
+  const skills = Object.values(skillMap).sort((a, b) => b.from.length - a.from.length || a.name.localeCompare(b.name))
   const byPair = conflicts.reduce((m, c) => { const k = `${c.entry_id}-${c.incoming_id}`; (m[k] ||= []).push(c); return m }, {})
 
   return (
@@ -82,8 +100,28 @@ export default function Vault() {
           <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
+      {tab !== 'conflicts' && (
+        <div className="tabs" role="tablist" aria-label="CV section">
+          {[['all', `Everything (${(entries || []).length})`],
+            ...sectionNames.map((n) => [n, `${n} (${countOf(n)})`]),
+            ...(skills.length ? [['skills', `Skills (${skills.length})`]] : [])].map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={section === k} className={`tab ${section === k ? 'active' : ''}`} onClick={() => setSection(k)}>{l}</button>
+          ))}
+        </div>
+      )}
       <ErrorNotice error={error} onRetry={load} />
-      {tab === 'conflicts' ? (
+      {tab !== 'conflicts' && section === 'skills' ? (
+        <Panel>
+          {skills.length === 0 ? <Empty title="No skills yet">Skills come from the technologies listed on your entries.</Empty> : (
+            <table className="table">
+              <thead><tr><th>Skill</th><th>Evidence</th></tr></thead>
+              <tbody>{skills.map((k) => (
+                <tr key={k.name}><td><strong>{k.name}</strong></td><td className="muted small">{k.from.length} {k.from.length === 1 ? 'entry' : 'entries'}: {k.from.slice(0, 4).join(', ')}{k.from.length > 4 ? ', ...' : ''}</td></tr>
+              ))}</tbody>
+            </table>
+          )}
+        </Panel>
+      ) : tab === 'conflicts' ? (
         <Panel>
           {Object.keys(byPair).length === 0 ? <Empty title="No conflicts">When two sources disagree about the same experience, you choose here.</Empty> :
             Object.entries(byPair).map(([k, rows]) => {

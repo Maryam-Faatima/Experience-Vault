@@ -54,7 +54,7 @@ async def _outbound_network(_: Request, exc: httpx.HTTPError):
 
 
 def entry_dict(e) -> dict:
-    return {"id": e.id, "kind": e.kind, "title": e.title, "role": e.role, "organisation": e.organisation,
+    return {"id": e.id, "kind": e.kind, "section": e.section, "title": e.title, "role": e.role, "organisation": e.organisation,
             "start": e.start, "end": e.end, "url": e.url, "description": e.description, "tech_stack": e.tech_stack,
             "impact": e.impact, "missing": e.missing, "status": e.status,
             "sources": [{"source_id": v.source_id, "field": v.field, "method": v.method, "span": v.span} for v in e.evidence]}

@@ -39,7 +39,7 @@ class AgentStep(BaseModel):
 
 
 def _brief(e) -> dict:
-    return {"entry_id": e.id, "kind": e.kind, "title": e.title, "role": e.role, "organisation": e.organisation,
+    return {"entry_id": e.id, "kind": e.kind, "section": e.section, "title": e.title, "role": e.role, "organisation": e.organisation,
             "start": e.start, "end": e.end, "tech_stack": (e.tech_stack or [])[:12],
             "description": (e.description or "")[:400], "impact": (e.impact or [])[:4]}
 
@@ -90,9 +90,9 @@ class Assistant:
         return d
 
     def _list(self, kind: Optional[str] = None):
-        rows = [e for e in self.entries if not kind or e.kind == kind]
+        rows = [e for e in self.entries if not kind or kind.lower() in (e.kind, (e.section or "").lower())]
         self.seen.update(e.id for e in rows)
-        return [{"entry_id": e.id, "kind": e.kind, "title": e.title, "start": e.start, "end": e.end} for e in rows][:40]
+        return [{"entry_id": e.id, "kind": e.kind, "section": e.section, "title": e.title, "start": e.start, "end": e.end} for e in rows][:40]
 
     def _gaps(self, job_description: str):
         wanted = find_skills(job_description)
@@ -108,7 +108,8 @@ class Assistant:
     def _stats(self):
         kinds: dict[str, int] = {}
         for e in self.entries:
-            kinds[e.kind] = kinds.get(e.kind, 0) + 1
+            name = e.section if e.kind == "other" and e.section else e.kind
+            kinds[name] = kinds.get(name, 0) + 1
         dates = sorted(d for e in self.entries for d in (e.start, e.end) if d)
         return {"confirmed_entries": len(self.entries), "by_kind": kinds,
                 "earliest": dates[0] if dates else None, "latest": dates[-1] if dates else None}

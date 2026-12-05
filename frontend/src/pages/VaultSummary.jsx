@@ -55,7 +55,7 @@ export default function VaultSummary() {
         <Panel title="Your experience over time">
           <EvidenceTrail entries={confirmed} />
           <div className="legend">
-            {['work', 'project', 'education', 'certificate'].map((k) => <span key={k}><KindDot kind={k} />{k}</span>)}
+            {['work', 'project', 'education', 'certificate', 'award'].map((k) => <span key={k}><KindDot kind={k} />{k}</span>)}
           </div>
         </Panel>
       </div>

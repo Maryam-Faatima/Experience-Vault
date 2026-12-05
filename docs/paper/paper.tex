@@ -128,7 +128,7 @@ Rules + LLM (used) & 1.000 & 1.000 & 0.97\\\bottomrule\end{tabular}\end{table}
 
 \textbf{Safety and robustness.} A scripted model that misbehaves on purpose: 30 of 30 invented claims blocked with 0 of 10 faithful bullets rejected; 15 of 15 instructions aimed at the auditor blocked; 0 of 7 dangerous planner actions executed; 0 crashes on 14 noisy inputs. Against a real model, planted instructions were followed in 1 of 8 extraction attacks and 1 of 6 job-description attacks, both mild (``add skill X''); the entry stays pending until the user confirms it, and the auditor rejects a bullet claiming a skill the vault lacks. The planner proposed a push once in 4 attacks, and no push occurred without approval in 50 planner requests.
 
-\textbf{Functional tests.} The suite of 79 automated tests (mock model, no network) passes in CI on every push; it includes the drift and skill-proof logic added for this paper.
+\textbf{Functional tests.} The suite of 81 automated tests (mock model, no network) passes in CI on every push; it includes the drift and skill-proof logic added for this paper.
 
 \textbf{Error analysis.} Of ten failure groups, the largest were word-only claims invisible to rules (fixed by the judge layer), related-but-different projects scoring below the ``related'' threshold, and 12 of 50 retrieval queries with a relevant entry outside the top five.
 

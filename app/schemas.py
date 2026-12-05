@@ -6,13 +6,14 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-Kind = Literal["project", "work", "education", "certificate", "other"]
+Kind = Literal["project", "work", "education", "certificate", "award", "other"]
 DATE_RE = re.compile(r"^\d{4}(-(0[1-9]|1[0-2]))?$")
 
 
 class ExtractedEntry(BaseModel):
     title: str = Field(min_length=5)
     kind: Kind = "project"
+    section: Optional[str] = None  # heading of the CV section this came from (used for kind other)
     role: Optional[str] = None
     organisation: Optional[str] = None
     start: Optional[str] = None

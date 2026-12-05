@@ -53,6 +53,8 @@ class CVResult:
     skills: list[str] = field(default_factory=list)
     education: list[dict] = field(default_factory=list)
     certificates: list[dict] = field(default_factory=list)
+    awards: list[dict] = field(default_factory=list)
+    extra_sections: list[dict] = field(default_factory=list)  # [{heading, items}] for the CV's own other headings
     mode: str = "full"
     rounds: int = 0
     audit_available: bool = True
@@ -68,7 +70,7 @@ def generate_cv(db, user_id: str, jd_text: str, entries: list, mode: str = "full
     all_entries = list(entries)
     # Education and certificates are printed as they are in the vault (no model, nothing to invent).
     # Only work, projects and other entries are ranked and rewritten into bullets.
-    entries = [e for e in all_entries if e.kind not in ("education", "certificate")]
+    entries = [e for e in all_entries if e.kind not in ("education", "certificate", "award", "other")]
     ranked, gaps = rank_entries(jd, jd_text, entries, retriever) if entries else ([], [])
     if mode == "single_pass":
         chosen = list(entries)
@@ -128,8 +130,14 @@ def generate_cv(db, user_id: str, jd_text: str, entries: list, mode: str = "full
                 skills.append(sk)
     education = [_plain(e) for e in all_entries if e.kind == "education"]
     certificates = [_plain(e) for e in all_entries if e.kind == "certificate"]
+    awards = [_plain(e) for e in all_entries if e.kind == "award"]
+    extra: dict[str, list[dict]] = {}
+    for e in all_entries:
+        if e.kind == "other":
+            extra.setdefault((e.section or "Other").strip(), []).append({**_plain(e), "description": e.description or ""})
+    extra_sections = [{"heading": h, "items": items} for h, items in extra.items()]
     res = CVResult(out.summary if mode != "full" or sections else "", sections, gaps, warnings, verified, selected,
-                   skills, education, certificates, mode, rounds)
+                   skills, education, certificates, awards, extra_sections, mode, rounds)
     ver = ArtefactVersion(user_id=user_id, kind="cv", target=jd_text, state="AUDITED" if mode == "full" else "DRAFT",
                           content=res.as_dict())
     db.add(ver)

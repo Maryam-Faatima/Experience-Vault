@@ -14,7 +14,7 @@ from ..llm import get_router
 from ..schemas import ExtractedEntry
 from .dedup import entry_text, find_matches
 
-EDITABLE = {"title", "kind", "role", "organisation", "start", "end", "url", "description", "tech_stack", "impact"}
+EDITABLE = {"title", "kind", "section", "role", "organisation", "start", "end", "url", "description", "tech_stack", "impact"}
 
 
 def add_source(db, user_id: str, kind: str, name: str, text: str, raw: bytes | None = None) -> Source:
@@ -44,7 +44,7 @@ def stage_import(db, user_id: str, source: Source, extracted: list[tuple[Extract
     vecs = embed([entry_text(e) for e, _, _ in extracted]) if extracted else []
     results = []
     for (e, miss, rejected), vec in zip(extracted, vecs):
-        row = Entry(user_id=user_id, kind=e.kind, title=e.title, role=e.role, organisation=e.organisation,
+        row = Entry(user_id=user_id, kind=e.kind, section=e.section, title=e.title, role=e.role, organisation=e.organisation,
                     start=e.start, end=e.end, url=e.url, description=e.description, tech_stack=e.tech_stack,
                     impact=e.impact, missing=miss, embedding=vec, status="pending")
         db.add(row)
@@ -88,7 +88,7 @@ def confirm_entry(db, user_id: str, entry_id: int) -> Entry:
 
 def _missing_now(e: Entry) -> list[str]:
     return missing_fields(ExtractedEntry.model_construct(
-        title=e.title, kind=e.kind, role=e.role, organisation=e.organisation, start=e.start, end=e.end,
+        title=e.title, kind=e.kind, section=e.section, role=e.role, organisation=e.organisation, start=e.start, end=e.end,
         url=e.url, description=e.description, tech_stack=e.tech_stack, impact=e.impact, span=None))
 
 

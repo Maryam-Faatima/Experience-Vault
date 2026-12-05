@@ -37,7 +37,8 @@ class Entry(Base):
     __tablename__ = "entries"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[str] = mapped_column(String(64), index=True)
-    kind: Mapped[str] = mapped_column(String(32))  # project | work | education | certificate | other
+    kind: Mapped[str] = mapped_column(String(32))  # project | work | education | certificate | award | other
+    section: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)  # the CV's own heading, for kind=other
     title: Mapped[str] = mapped_column(String(255))
     role: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     organisation: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
