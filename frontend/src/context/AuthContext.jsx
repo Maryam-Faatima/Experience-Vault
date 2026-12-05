@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api, setUnauthorizedHandler, tokenStore } from '../api/client.js'
+import { clearDrafts } from '../hooks/usePersistentState.js'
 
 const AuthContext = createContext(null)
 
@@ -11,6 +12,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback((note = '') => {
     tokenStore.clear()
+    clearDrafts()
     setUser(null)
     setSessionNote(note)
   }, [])
@@ -28,6 +30,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   const finish = (res) => {
+    clearDrafts()
     tokenStore.set(res.token)
     setUser(res.user)
     setSessionNote('')
