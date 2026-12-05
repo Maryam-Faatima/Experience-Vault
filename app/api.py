@@ -29,7 +29,7 @@ from .security import delete_tokens, store_token
 from .sync import devto, platforms, readme, tools
 from .tailor import export
 from .tailor.writer import generate_cv
-from .vault import service, stale
+from .vault import drift as drift_mod, service, skill_proof, stale
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -399,6 +399,16 @@ def devto_propose(body: DevtoPropose, db=Depends(get_db), user: str = Depends(ui
 @app.get("/stale")
 def stale_cvs(db=Depends(get_db), user: str = Depends(uid)):
     return stale.stale_report(db, user)
+
+
+@app.get("/drift")
+def drift(db=Depends(get_db), user: str = Depends(uid)):
+    return drift_mod.drift_report(db, user)
+
+
+@app.get("/skills/verified")
+def skills_verified(db=Depends(get_db), user: str = Depends(uid)):
+    return skill_proof.skill_proof(db, user)
 
 
 class AgentBody(BaseModel):
