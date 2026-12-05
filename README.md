@@ -35,11 +35,13 @@ React app (frontend/)  --HTTPS + JWT-->  FastAPI (app/api.py)
 |---|---|
 | F1 Import and extraction (CV PDF/DOCX/text, GitHub repos) | `app/ingest/` |
 | F2 Vault, duplicate and conflict handling | `app/vault/` |
+| F3 Evidence-verified skills: each skill marked verified, self-stated or unsupported (`GET /skills/verified`) | `app/vault/skill_proof.py` |
 | F4 Hybrid retrieval and job-specific CV | `app/tailor/` |
 | F5 Groundedness auditor (rules + LLM judge, max 2 revisions) | `app/tailor/auditor.py` |
 | F6 GitHub README sync with human approval, typed tool agent | `app/sync/` |
 | Vault assistant: retrieval-augmented answers with tool calling and checked citations | `app/agent/assistant.py` |
 | Other platforms: LinkedIn and Rozee.pk suggested text (copy-paste, never written), dev.to private draft behind approval | `app/sync/platforms.py`, `app/sync/devto.py` |
+| F7 Profile drift report: CV vs GitHub, score plus specific findings (`GET /drift`) | `app/vault/drift.py` |
 | Stale-CV warning: confirmed entries newer than a generated CV and relevant to its job | `app/vault/stale.py` |
 | Accounts: email and password, JWT sessions | `app/auth.py` |
 | AI observability: every call logged with prompt version, latency, tokens, cost, fallback; `GET /observability` gives p50/p95 per prompt version | `app/llm/router.py`, `app/api.py` |
