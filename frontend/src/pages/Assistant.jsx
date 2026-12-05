@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import usePersistentState from '../hooks/usePersistentState.js'
 import { api } from '../api/client.js'
 import ErrorNotice from '../components/ErrorNotice.jsx'
 import { Panel, Spinner } from '../components/ui.jsx'
@@ -10,8 +11,8 @@ const STARTERS = [
 ]
 
 export default function Assistant() {
-  const [msgs, setMsgs] = useState([])
-  const [input, setInput] = useState('')
+  const [msgs, setMsgs] = usePersistentState('assistant:msgs', [])
+  const [input, setInput] = usePersistentState('assistant:input', '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const end = useRef(null)

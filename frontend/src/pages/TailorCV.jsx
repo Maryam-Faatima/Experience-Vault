@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
+import usePersistentState from '../hooks/usePersistentState.js'
 import { Link } from 'react-router-dom'
 import { api, download } from '../api/client.js'
 import ErrorNotice from '../components/ErrorNotice.jsx'
 import { Empty, Field, Panel, Spinner } from '../components/ui.jsx'
 
 export default function TailorCV() {
-  const [jd, setJd] = useState('')
-  const [name, setName] = useState('')
+  const [jd, setJd] = usePersistentState('tailor:jd', '')
+  const [name, setName] = usePersistentState('tailor:name', '')
   const [profile, setProfile] = useState(null)
-  const [cv, setCv] = useState(null)
+  const [cv, setCv] = usePersistentState('tailor:cv', null)
   const [versions, setVersions] = useState([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)

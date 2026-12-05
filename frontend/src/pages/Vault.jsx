@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import usePersistentState, { clearDraft } from '../hooks/usePersistentState.js'
 import { api } from '../api/client.js'
 import ErrorNotice from '../components/ErrorNotice.jsx'
 import { Empty, Field, KindDot, Panel, Spinner } from '../components/ui.jsx'
@@ -6,7 +7,8 @@ import { Empty, Field, KindDot, Panel, Spinner } from '../components/ui.jsx'
 const FIELDS = ['title', 'role', 'organisation', 'start', 'end', 'url']
 
 function EntryEditor({ entry, onSaved, onCancel }) {
-  const [form, setForm] = useState({ ...entry, tech_stack: (entry.tech_stack || []).join(', ') })
+  const draftKey = `vault:edit:${entry.id}`
+  const [form, setForm] = usePersistentState(draftKey, () => ({ ...entry, tech_stack: (entry.tech_stack || []).join(', ') }))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const save = async (confirmToo) => {
@@ -19,6 +21,7 @@ function EntryEditor({ entry, onSaved, onCancel }) {
       fields.tech_stack = form.tech_stack.split(',').map((s) => s.trim()).filter(Boolean)
       await api.patch(`/entries/${entry.id}`, fields)
       if (confirmToo) await api.post(`/entries/${entry.id}/confirm`)
+      clearDraft(draftKey)
       onSaved()
     } catch (e) { setError(e) } finally { setBusy(false) }
   }
@@ -40,17 +43,17 @@ function EntryEditor({ entry, onSaved, onCancel }) {
         <button className="btn btn-primary" disabled={busy} onClick={() => save(entry.status !== 'confirmed')}>
           {entry.status === 'confirmed' ? 'Save changes' : 'Save and confirm'}
         </button>
-        <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>
+        <button className="btn btn-ghost" onClick={() => { clearDraft(draftKey); onCancel() }}>Cancel</button>
       </div>
     </div>
   )
 }
 
 export default function Vault() {
-  const [tab, setTab] = useState('pending')
+  const [tab, setTab] = usePersistentState('vault:tab', 'pending')
   const [entries, setEntries] = useState(null)
   const [conflicts, setConflicts] = useState([])
-  const [open, setOpen] = useState(null)
+  const [open, setOpen] = usePersistentState('vault:open', null)
   const [error, setError] = useState(null)
 
   const load = useCallback(async () => {

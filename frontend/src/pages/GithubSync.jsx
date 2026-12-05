@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
+import usePersistentState from '../hooks/usePersistentState.js'
 import { api } from '../api/client.js'
 import ErrorNotice from '../components/ErrorNotice.jsx'
 import { Empty, Field, Panel } from '../components/ui.jsx'
 
 export default function GithubSync() {
-  const [owner, setOwner] = useState('')
-  const [repo, setRepo] = useState('')
+  const [owner, setOwner] = usePersistentState('github:owner', '')
+  const [repo, setRepo] = usePersistentState('github:repo', '')
   const [token, setToken] = useState('')
-  const [items, setItems] = useState([])
+  const [items, setItems] = usePersistentState('github:items', [])
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState('')

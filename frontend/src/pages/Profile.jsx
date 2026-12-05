@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import usePersistentState from '../hooks/usePersistentState.js'
 import { api } from '../api/client.js'
 import ErrorNotice from '../components/ErrorNotice.jsx'
 import { Field, Panel, Spinner } from '../components/ui.jsx'
@@ -14,14 +15,14 @@ const FIELDS = [
 ]
 
 export default function Profile() {
-  const [form, setForm] = useState(null)
+  const [form, setForm] = usePersistentState('profile:form', null)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState(null)
 
   const load = () => {
     setError(null)
-    api.get('/profile').then(setForm).catch(setError)
+    api.get('/profile').then((p) => setForm((cur) => cur || p)).catch(setError)
   }
   useEffect(() => { load() }, [])
 
