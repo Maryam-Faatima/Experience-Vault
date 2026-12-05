@@ -14,11 +14,13 @@ export default function Overview() {
   const load = useCallback(async () => {
     setError(null)
     try {
-      const [entries, conflicts, versions, profile, stale] = await Promise.all([
+      const [entries, conflicts, versions, profile, stale, drift, proof] = await Promise.all([
         api.get('/entries'), api.get('/conflicts'), api.get('/cv/versions'), api.get('/profile').catch(() => ({})),
         api.get('/stale').catch(() => []),
+        api.get('/drift').catch(() => null),
+        api.get('/skills/verified').catch(() => null),
       ])
-      setData({ entries, conflicts, versions, profile, stale })
+      setData({ entries, conflicts, versions, profile, stale, drift, proof })
     } catch (e) {
       setError(e)
     }
@@ -86,6 +88,24 @@ export default function Overview() {
             ))}
           </ul>
           <Link to="/tailor">Create an updated CV</Link>
+        </div>
+      )}
+      {data.drift && data.drift.comparable && (
+        <div className={`notice ${data.drift.score < 100 ? 'notice-warn' : ''}`}>
+          <strong>Profile drift: {data.drift.score}/100.</strong> {data.drift.summary}
+          <ul>
+            {data.drift.findings.slice(0, 4).map((f, i) => <li key={i}>{f.suggestion}</li>)}
+          </ul>
+        </div>
+      )}
+      {data.proof && data.proof.total > 0 && (
+        <div className="notice">
+          <strong>Skill evidence: {data.proof.verified_pct}% verified.</strong> {data.proof.summary}
+          <ul>
+            {data.proof.skills.filter((k) => k.status !== 'verified').slice(0, 5).map((k) => (
+              <li key={k.skill}>{k.skill}: {k.status === 'unsupported' ? 'no evidence linked' : 'only stated by you, no source text shows it'}</li>
+            ))}
+          </ul>
         </div>
       )}
       {needsDetails && (
