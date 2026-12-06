@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.10.22)  6 DEC 2026 00:50
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.10.22)  6 DEC 2026 02:12
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -624,8 +624,7 @@ File: pgflibraryarrows.meta.code.tex 2025-08-29 v3.1.11a (3.1.11a)
 tex.def
 File: l3backend-pdftex.def 2025-10-09 L3 backend support: PDF output (pdfTeX)
 \l__color_backend_stack_int=\count328
-)
-No file paper_ieee.aux.
+) (paper_ieee.aux)
 \openout1 = `paper_ieee.aux'.
 
 LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 10.
@@ -642,6 +641,7 @@ LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 10.
 LaTeX Font Info:    ... okay on input line 10.
 LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 10.
 LaTeX Font Info:    ... okay on input line 10.
+
 -- Lines per column: 56 (exact).
 
 (C:\Users\fm216\AppData\Local\Programs\MiKTeX\tex/context/base/mkii\supp-pdf.mk
@@ -669,80 +669,41 @@ Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
 fg
 File: epstopdf-sys.cfg 2021/03/18 v2.0 Configuration of epstopdf for MiKTeX
 ))
-LaTeX Font Info:    Trying to load font information for U+msa on input line 17.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 32.
 
  (C:\Users\fm216\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 17.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 32.
 
 
 (C:\Users\fm216\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 )
-
-LaTeX Warning: Reference `t:gap' on page 1 undefined on input line 29.
-
-
-LaTeX Warning: Citation `jsonresume' on page 1 undefined on input line 29.
-
-
-LaTeX Warning: Reference `s:limits' on page 1 undefined on input line 31.
-
-
-LaTeX Warning: Citation `lost' on page 1 undefined on input line 41.
-
-
-LaTeX Warning: Citation `true' on page 1 undefined on input line 41.
-
-
-LaTeX Warning: Citation `gao' on page 1 undefined on input line 41.
-
-
-LaTeX Warning: Citation `react' on page 1 undefined on input line 41.
-
-
-LaTeX Warning: Citation `ragas' on page 1 undefined on input line 41.
-
-
-LaTeX Warning: Citation `bias' on page 1 undefined on input line 41.
-
-
-LaTeX Warning: Reference `f:arch' on page 1 undefined on input line 46.
-
 [1{C:/Users/fm216/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}{C:/Users/fm
 216/AppData/Local/Programs/MiKTeX/fonts/enc/dvips/base/8r.enc}
 
 
 ]
-
-LaTeX Warning: Reference `t:split' on page 2 undefined on input line 68.
-
-
-Overfull \hbox (8.03632pt too wide) in paragraph at lines 71--77
+Overfull \hbox (8.03632pt too wide) in paragraph at lines 69--75
  [][] 
  []
 
 
-LaTeX Warning: Citation `bge' on page 2 undefined on input line 82.
-
-
-LaTeX Warning: Citation `rrf' on page 2 undefined on input line 84.
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 108--108
+Underfull \hbox (badness 10000) in paragraph at lines 106--106
 []|\T1/ptm/m/n/8 Extraction (field
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 111--111
+Underfull \hbox (badness 10000) in paragraph at lines 109--109
 []|\T1/ptm/m/n/8 Duplicates
  []
 
-
-LaTeX Warning: Reference `t:res' on page 2 undefined on input line 116.
-
 [2] [3]
+Underfull \hbox (badness 10000) in paragraph at lines 153--154
+[]\T1/ptm/m/n/9 Source code: $https : / / github . com / Maryam-[]Faatima /
+ []
+
 
 ** Conference Paper **
 Before submitting the final camera ready copy, remember to:
@@ -761,20 +722,13 @@ Before submitting the final camera ready copy, remember to:
 LaTeX2e <2025-11-01>
 L3 programming layer <2025-12-24>
  ***********
-
-
-LaTeX Warning: There were undefined references.
-
-
-LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
-
  ) 
 Here is how much of TeX's memory you used:
- 15362 strings out of 467870
- 307942 string characters out of 5418354
- 711225 words of memory out of 5000000
- 43978 multiletter control sequences out of 15000+600000
- 743312 words of font info for 155 fonts, out of 8000000 for 9000
+ 15375 strings out of 467870
+ 308148 string characters out of 5418354
+ 711125 words of memory out of 5000000
+ 43985 multiletter control sequences out of 15000+600000
+ 744857 words of font info for 161 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  102i,10n,107p,1009b,785s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <C:/Users/fm216/AppData/Local/Programs/MiKTeX/fonts/type1/urw/times/utmb8a.pf
@@ -782,7 +736,7 @@ b><C:/Users/fm216/AppData/Local/Programs/MiKTeX/fonts/type1/urw/times/utmbi8a.p
 fb><C:/Users/fm216/AppData/Local/Programs/MiKTeX/fonts/type1/urw/times/utmr8a.p
 fb><C:/Users/fm216/AppData/Local/Programs/MiKTeX/fonts/type1/urw/times/utmri8a.
 pfb>
-Output written on paper_ieee.pdf (4 pages, 85375 bytes).
+Output written on paper_ieee.pdf (4 pages, 85667 bytes).
 PDF statistics:
  39 PDF objects out of 1000 (max. 8388607)
  0 named destinations out of 1000 (max. 500000)

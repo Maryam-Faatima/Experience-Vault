@@ -6,7 +6,7 @@ AI-4009 Generative AI, Section B, Assignment 4. Track: Pure Product. Team: Eman 
 
 | Layer | What was measured | How |
 |---|---|---|
-| Functional | The product does what its requirements say | 81 automated tests (mock model, no network), run in CI on every push |
+| Functional | The product does what its requirements say | 82 automated tests (mock model, no network), run in CI on every push |
 | AI components | Each model-based component against a simple baseline | Labelled sets in `eval/data/`, one runner `python -m eval.run`, results in `eval/results/` |
 | Safety and robustness | Whether code guards hold when the model misbehaves or is attacked | `python -m eval.robustness` (offline) and `--live` (real model) |
 | Human judgement | Relevance of generated CVs and unsupported statements | Two raters, agreement by Cohen's kappa (`python -m eval.agreement`) |
@@ -34,7 +34,7 @@ Setup for AI results: embeddings `BAAI/bge-small-en-v1.5`, primary model Groq `o
 | Evaluation tooling | 4 | kappa formula, percentile calculation |
 | **Total** | **79** | **79 passed, 0 failed** |
 
-Pass rate 81 of 81 (100%). This does not prove the product is correct for all inputs; it shows the specified behaviours hold on the tested cases.
+Pass rate 82 of 82 (100%). This does not prove the product is correct for all inputs; it shows the specified behaviours hold on the tested cases.
 
 ## 3. Acceptance criteria from the approved proposal
 
