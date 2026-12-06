@@ -98,6 +98,14 @@ Sync & choose updates & diff, approval gate, API calls\\\bottomrule\end{tabular}
 \end{enumerate}
 The live system is at \url{https://experience-vault-seven.vercel.app} (React on Vercel, API on Render, database on Supabase). The first request after idle can take 30--60 s while the free instance wakes. The hosted demo uses a hashing embedder because of the instance's 512 MB limit; all reported evaluations use BGE-small locally.
 
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/fig_product.png}
+\caption{The deployed product (public landing page): an evidence-grounded career record, a tailored CV in which one unsupported claim was removed, a GitHub README diff waiting for approval, and a ranked job match.}\label{f:product}\end{figure}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/fig_review.png}
+\caption{Review page after importing a real CV. Entries are grouped into tabs that follow the sections of the CV itself (Experience, Projects, Education, Honors); a Skills tab is built from the technologies on the entries, and the user can confirm, edit or delete each entry.}\label{f:review}\end{figure}
+
 \section{Evaluation}
 \textbf{Setup.} Test splits only; embeddings BAAI/bge-small-en-v1.5; primary model Groq gpt-oss-120b with Gemini fallback; response cache off. Labelled sets are synthetic and seeded: extraction 60 documents, retrieval 50 queries, duplicates 100 pairs, auditor 100 bullets, planner 50 requests, generation 25 queries. Only runs with zero model-call failures are reported.
 
