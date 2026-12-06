@@ -1,0 +1,42 @@
+5f5d034 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | Merge branch 'Eman'
+b49e361 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | api updated and tools
+eaecfe0 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | Merge pull request #1 from Maryam-Faatima/Eman
+6d4bdab | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | fix: github push not working
+d2d8920 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | Update test_api.py
+a6d90b2 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | app updated: errors.py
+652ed55 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | Merge branch 'Eman'
+66929de | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | Merge branch 'main' of https://github.com/Maryam-Faatima/Experience-Vault
+8020115 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | Update .gitignore
+2889899 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | Delete frontend/node_modules directory
+bfe4a2b | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | frontend fix + error handling + rag v1
+6f1e089 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | package updated
+045fa4a | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | Update README.md
+829f147 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | chore: remove Streamlit UI replaced by the React app
+925e23b | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | build: serve the React app from Docker and drop the Streamlit image
+d530cb2 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(web): add GitHub sync and usage pages
+ed3afc9 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(web): add vault assistant chat
+6bd0d5e | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(web): add tailored CV page with export
+3466235 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(web): add import and vault review pages
+801b1ae | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(web): add overview dashboard
+eeeb86d | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(web): add login and signup pages
+d8db069 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(web): add layout, live status banner and charts
+53ad73a | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(web): add shared UI pieces and error notice
+54cc81d | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(web): add auth context, routes and dark theme
+d73943b | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(web): add API client that diagnoses connection failures
+e9c21ac | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | build(web): scaffold React app with Vite
+635d522 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | test: cover assistant answers, tool calls and re-import skipping
+1d3c668 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | test: cover cache, fallback, circuit breaker and budget
+c2f84bf | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | test: cover signup, login and error responses
+668aac6 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | test: use header auth and disable cache in the test setup
+446642f | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(api): wire auth, CORS, error handlers, health and assistant routes
+f009a51 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(agent): add RAG assistant with tool calling and citation checks
+74545e4 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(auth): add signup, login and JWT authentication
+11b7671 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | perf(ingest): skip re-imports and avoid model calls for repos without a README
+bb22fbd | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(github): explain GitHub rate limits, bad tokens and unknown users
+a0fb7e1 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(llm): add response cache, retries and combined fallback errors
+db04a02 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(llm): add rate limiter, circuit breaker and daily budget
+79b7218 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(llm): report precise provider failures and add quota-free health checks
+6d966d0 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(db): add users, LLM cache and usage columns with safe migration
+34a354c | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(errors): add typed error envelope and provider error classification
+50f4a34 | 2026-11-28 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | feat(config): load .env automatically and add auth and budget settings
+aa709fb | 2026-11-27 | Eman Ul Huda <168514051+eman-huda@users.noreply.github.com> | Crash resolve: db + docker sample folder
